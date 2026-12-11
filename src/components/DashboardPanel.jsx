@@ -1,5 +1,4 @@
-import { useMemo } from "react";
-import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Suspense, lazy, useMemo } from "react";
 import {
   AlertTriangle,
   Banknote,
@@ -31,8 +30,9 @@ import {
 } from "lucide-react";
 import { BUDGET_MAX_DZD, BUDGET_MIN_DZD, PRESETS, simulateBudget } from "../services/api";
 import { WILAYAS } from "../data/wilayas";
-import { palette } from "../lib/colors";
 import { formatCompact, formatDzd, formatNumber, interpolate, localeFor } from "../utils/translations";
+
+const ScoreRadar = lazy(() => import("./ScoreRadar"));
 
 /* ------------------------------------------------------------------ */
 /* Constants & helpers                                                 */
@@ -81,18 +81,6 @@ function formatCoords(lat, lon) {
 
 const isSameSpot = (pin, data) =>
   Boolean(pin && data) && Math.abs(pin.lat - data.lat) < 1e-6 && Math.abs(pin.lon - data.lon) < 1e-6;
-
-const chartTooltip = () => ({
-  contentStyle: {
-    background: palette.surface,
-    border: `1px solid ${palette.track}`,
-    borderRadius: 12,
-    fontSize: 12,
-    color: palette.textPrimary,
-  },
-  labelStyle: { color: palette.textSecondary, marginBottom: 4, fontWeight: 600 },
-  itemStyle: { padding: 0 },
-});
 
 /* ------------------------------------------------------------------ */
 /* Small building blocks                                               */
@@ -358,16 +346,9 @@ function ScoresSection({ t, a, b }) {
       <p className="mt-3 text-[12px] text-ink-muted">{t.riskNote}</p>
 
       <div className="mt-4 h-60 rounded-xl bg-sand" dir="ltr">
-        <ResponsiveContainer width="100%" height="100%">
-          <RadarChart data={radarData} outerRadius="70%" margin={{ top: 10, right: 30, bottom: 10, left: 30 }}>
-            <PolarGrid stroke={palette.track} />
-            <PolarAngleAxis dataKey="metric" tick={{ fill: palette.textSecondary, fontSize: 11, fontWeight: 600 }} />
-            <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} axisLine={false} />
-            <Radar name="A" dataKey="A" stroke={palette.primary} fill={palette.sun} fillOpacity={0.4} strokeWidth={2} />
-            {b && <Radar name="B" dataKey="B" stroke={palette.secondary} fill={palette.secondary} fillOpacity={0.2} strokeWidth={2} />}
-            <Tooltip {...chartTooltip()} formatter={(v, name) => [`${v}%`, name]} />
-          </RadarChart>
-        </ResponsiveContainer>
+        <Suspense fallback={null}>
+          <ScoreRadar data={radarData} showB={Boolean(b)} />
+        </Suspense>
       </div>
     </Section>
   );

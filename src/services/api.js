@@ -13,6 +13,7 @@
  * Zero-crash demo rule: every network call has a hard timeout, and Open-Meteo failures
  * fall back to a cached dataset for the nearest demo site.
  */
+import { ALGERIA_OUTLINE } from "../data/wilayas";
 import { planTexts, contextTexts, interpolate } from "../utils/translations";
 
 /* ------------------------------------------------------------------ */
@@ -28,15 +29,10 @@ const OPEN_METEO_TIMEOUT_MS = 6000;
 const NOMINATIM_TIMEOUT_MS = 5000;
 const BACKEND_TIMEOUT_MS = 20000;
 
-export const ALGERIA_CENTER = [28.0339, 1.6596];
-export const ALGERIA_ZOOM = 5;
-
 export const BUDGET_MIN_DZD = 10_000_000; // 10 million DZD
 export const BUDGET_MAX_DZD = 5_000_000_000; // 5 billion DZD
 export const DEFAULT_BUDGET_DZD = 500_000_000;
-export const PROJECTION_START_YEAR = 2026;
-export const PROJECTION_END_YEAR = 2035;
-export const DEFAULT_TARGET_YEAR = 2030;
+export const DEFAULT_TARGET_YEAR = 2030; // still sent to the backend API
 
 /** Engineering assumptions used by the simulator (documented for the jury). */
 export const ASSUMPTIONS = {
@@ -45,7 +41,6 @@ export const ASSUMPTIONS = {
   householdMwhPerYear: 2.4, // average Algerian household consumption
   tariffDzdPerMwh: 6500, // indicative wholesale value used for payback
   forestCo2TPerHaYear: 5, // sequestration of a mature semi-arid plantation
-  panelDegradation: 0.005, // 0.5 % / year
 };
 
 /** Cost & land model per recommended project type. */
@@ -74,27 +69,17 @@ export const PRESETS = [
 /* Geometry helpers                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Simplified Algerian border ([lat, lon]) for click validation. */
-const ALGERIA_POLYGON = [
-  [35.1, -2.21], [34.75, -1.75], [33.7, -1.65], [32.75, -1.05], [32.1, -1.25], [31.9, -2.8],
-  [31.3, -3.75], [30.6, -4.9], [29.7, -6.8], [28.8, -8.67], [27.29, -8.67], [26.0, -6.5],
-  [25.0, -4.82], [21.8, 0.2], [21.1, 1.2], [19.8, 3.2], [19.14, 4.24], [19.4, 5.8],
-  [21.0, 7.4], [23.52, 11.98], [24.4, 10.8], [24.9, 10.1], [26.4, 9.4], [28.3, 9.85],
-  [30.23, 9.53], [31.2, 8.95], [32.1, 8.3], [33.2, 7.8], [33.8, 7.5], [34.4, 8.25],
-  [35.2, 8.35], [36.3, 8.35], [36.94, 8.62], [37.08, 7.3], [36.9, 6.9], [37.08, 6.45],
-  [36.83, 5.8], [36.75, 5.1], [36.9, 4.1], [36.8, 3.05], [36.62, 2.2], [36.52, 1.3],
-  [36.05, 0.2], [35.85, -0.1], [35.75, -0.6], [35.35, -1.3],
-];
-
+/** Click / search validation against the precise national border (same outline as the map mask). */
 export function isInsideAlgeria(lat, lon) {
-  let inside = false;
-  for (let i = 0, j = ALGERIA_POLYGON.length - 1; i < ALGERIA_POLYGON.length; j = i++) {
-    const [yi, xi] = ALGERIA_POLYGON[i];
-    const [yj, xj] = ALGERIA_POLYGON[j];
-    const intersects = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
-    if (intersects) inside = !inside;
-  }
-  return inside;
+  return ALGERIA_OUTLINE.some((ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [yi, xi] = ring[i];
+      const [yj, xj] = ring[j];
+      if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  });
 }
 
 function distanceKm(lat1, lon1, lat2, lon2) {
@@ -367,28 +352,6 @@ export function simulateBudget(budgetDzd, scores, type) {
     co2SavedTons: co2EnergyT + co2ForestT,
     paybackYears: annualMwh > 0 ? energyBudget / (annualMwh * ASSUMPTIONS.tariffDzdPerMwh) : null,
   };
-}
-
-export function buildProjection(sim) {
-  const rows = [];
-  let co2Cum = 0;
-  let energyCumMwh = 0;
-  for (let year = PROJECTION_START_YEAR; year <= PROJECTION_END_YEAR; year += 1) {
-    const i = year - PROJECTION_START_YEAR;
-    const ramp = i === 0 ? 0.5 : 1; // half-year of operation during commissioning
-    const degradation = (1 - ASSUMPTIONS.panelDegradation) ** i;
-    const energyMwh = sim.annualMwh * ramp * degradation;
-    const forestCo2 = sim.reforestedHa * ASSUMPTIONS.forestCo2TPerHaYear * Math.min(1, (i + 1) / 6);
-    co2Cum += energyMwh * ASSUMPTIONS.gridEmissionTPerMwh + forestCo2;
-    energyCumMwh += energyMwh;
-    rows.push({
-      year,
-      energyGwh: round(energyMwh / 1000, 2),
-      energyCumGwh: round(energyCumMwh / 1000, 1),
-      co2Cum: Math.round(co2Cum),
-    });
-  }
-  return rows;
 }
 
 /* ------------------------------------------------------------------ */

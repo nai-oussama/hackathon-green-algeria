@@ -212,10 +212,6 @@ html[lang="ar"] .gos-wlabel {
   --pin: var(--color-secondary);
   --pin-text: var(--text-on-dark);
 }
-.gos-pin--search {
-  --pin: var(--color-surface);
-  --pin-text: var(--color-primary);
-}
 .gos-pin__pulse {
   position: absolute;
   inset: 0;
