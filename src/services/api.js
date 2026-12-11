@@ -41,7 +41,7 @@ export const DEFAULT_TARGET_YEAR = 2030;
 /** Engineering assumptions used by the simulator (documented for the jury). */
 export const ASSUMPTIONS = {
   gridEmissionTPerMwh: 0.55, // Algerian gas-dominated grid
-  gasM3PerMwh: 104, // ≈ 200,000 m³ natural gas saved per MW of solar per year
+  gasM3PerMwh: 235, // aligned with the FastAPI engine: gas burned per MWh by the Sonelgaz turbine fleet
   householdMwhPerYear: 2.4, // average Algerian household consumption
   tariffDzdPerMwh: 6500, // indicative wholesale value used for payback
   forestCo2TPerHaYear: 5, // sequestration of a mature semi-arid plantation

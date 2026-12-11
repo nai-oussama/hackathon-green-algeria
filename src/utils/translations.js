@@ -73,7 +73,7 @@ export const translations = {
     tons: "t",
     m3: "m³",
     assumptions:
-      "Assumes a {cf}% capacity factor, 104 m³ of gas and 0.55 t of CO₂ avoided per MWh, 2.4 MWh per household per year.",
+      "Assumes a {cf}% capacity factor, 235 m³ of gas and 0.55 t of CO₂ avoided per MWh, 2.4 MWh per household per year.",
     projectionTitle: "2026–2035 impact projection",
     targetYear: "Target year",
     cumulativeCo2: "Cumulative CO₂ offset",
@@ -209,7 +209,7 @@ export const translations = {
     tons: "t",
     m3: "m³",
     assumptions:
-      "Hypothèses : facteur de charge {cf} %, 104 m³ de gaz et 0,55 t de CO₂ évités par MWh, 2,4 MWh par foyer et par an.",
+      "Hypothèses : facteur de charge {cf} %, 235 m³ de gaz et 0,55 t de CO₂ évités par MWh, 2,4 MWh par foyer et par an.",
     projectionTitle: "Projection d'impact 2026–2035",
     targetYear: "Année cible",
     cumulativeCo2: "CO₂ compensé cumulé",
@@ -345,7 +345,7 @@ export const translations = {
     tons: "طن",
     m3: "م³",
     assumptions:
-      "الافتراضات: معامل قدرة {cf}%، و104 م³ من الغاز و0.55 طن من CO₂ متجنَّبة لكل ميغاواط ساعي، و2.4 ميغاواط ساعي لكل أسرة سنوياً.",
+      "الافتراضات: معامل قدرة {cf}%، و235 م³ من الغاز و0.55 طن من CO₂ متجنَّبة لكل ميغاواط ساعي، و2.4 ميغاواط ساعي لكل أسرة سنوياً.",
     projectionTitle: "توقعات الأثر 2026–2035",
     targetYear: "السنة المستهدفة",
     cumulativeCo2: "CO₂ المعوَّض تراكمياً",
