@@ -7,6 +7,7 @@ import {
   Droplets,
   Factory,
   FileDown,
+  Link2,
   Flame,
   Home,
   Info,
@@ -221,17 +222,25 @@ function EmptyState({ t, onPreset }) {
   );
 }
 
+/** Skeleton shown while the first analysis loads (same shapes as the real cards). */
 function LoadingState({ t }) {
+  const bar = "animate-pulse rounded-md bg-track";
   return (
-    <div className="flex flex-col items-center px-5 py-16 text-center">
-      <div className="relative grid h-14 w-14 place-items-center">
-        <span className="absolute inset-0 animate-ping rounded-full bg-secondary/25" />
-        <span className="relative grid h-12 w-12 place-items-center rounded-full bg-secondary text-on-dark">
-          <Satellite className="h-6 w-6" />
-        </span>
-      </div>
-      <p className="mt-5 text-sm font-bold text-primary">{t.loading}</p>
-      <p className="mt-1 text-xs font-medium text-ink-muted">Open-Meteo + OpenStreetMap</p>
+    <div className="space-y-3 px-5 pb-5" role="status" aria-live="polite">
+      <p className="flex items-center gap-2 text-[12.5px] font-semibold text-secondary">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        {t.loadingDetail}
+      </p>
+      {[5, 4, 3].map((rows, i) => (
+        <div key={i} className="rounded-xl border border-track bg-surface p-4" aria-hidden>
+          <div className={`h-4 w-40 ${bar}`} />
+          <div className="mt-4 space-y-3">
+            {Array.from({ length: rows }, (_, r) => (
+              <div key={r} className={`h-3 ${bar}`} style={{ width: `${92 - r * 9}%` }} />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -345,8 +354,13 @@ function ScoresSection({ t, a, b }) {
       </div>
       <p className="mt-3 text-[12px] text-ink-muted">{t.riskNote}</p>
 
-      <div className="mt-4 h-60 rounded-xl bg-sand" dir="ltr">
-        <Suspense fallback={null}>
+      <div
+        className="mt-4 h-60 rounded-xl bg-sand"
+        dir="ltr"
+        role="img"
+        aria-label={radarData.map((d) => `${d.metric}: A ${d.A}%${b ? `, B ${d.B}%` : ""}`).join("; ")}
+      >
+        <Suspense fallback={<div className="h-full animate-pulse rounded-xl bg-track" />}>
           <ScoreRadar data={radarData} showB={Boolean(b)} />
         </Suspense>
       </div>
@@ -429,6 +443,7 @@ function PlanSection({ t, lang, plan, sim, showEstimate }) {
         </div>
         <h3 className="mt-1 text-lg font-extrabold leading-snug text-primary">{plan.title}</h3>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">{plan.rationale}</p>
+        <SummarySourceNote t={t} source={plan.summarySource} />
         {showEstimate && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span className={chip} dir="ltr">
@@ -488,6 +503,25 @@ function PlanSection({ t, lang, plan, sim, showEstimate }) {
   );
 }
 
+const PROVIDER_NAMES = { groq: "Groq", gemini: "Gemini" };
+
+/** Honest label: who wrote the summary (an LLM or the rules). Scores always come from the formulas. */
+function summaryLabel(t, source) {
+  return source?.kind === "llm"
+    ? interpolate(t.summaryAi, { provider: PROVIDER_NAMES[source.provider] ?? source.provider })
+    : t.summaryRules;
+}
+
+function SummarySourceNote({ t, source }) {
+  const ai = source?.kind === "llm";
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-muted">
+      <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${ai ? "bg-sun" : "bg-secondary"}`} aria-hidden />
+      {summaryLabel(t, source)}
+    </p>
+  );
+}
+
 function compareRows(t, a, b) {
   return [
     { key: "solar", label: t.solar, a: a.scores.solar, b: b.scores.solar, icon: Sun, colorVar: "var(--color-sun)" },
@@ -514,7 +548,7 @@ function WinnerChip({ t, w }) {
   );
 }
 
-function CompareSection({ t, lang, siteA, siteB, onClearB }) {
+function CompareSection({ t, lang, siteA, siteB, onClearB, onRetryB }) {
   const a = siteA.data;
   const b = siteB.data;
 
@@ -531,7 +565,15 @@ function CompareSection({ t, lang, siteA, siteB, onClearB }) {
             t.compareWaiting
           )}
         </div>
-        {siteB.error && <p className="mt-2 text-xs font-medium text-danger">{siteB.error}</p>}
+        {siteB.error && (
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-danger/10 px-3 py-2 text-xs font-medium text-danger" role="alert">
+            <span className="min-w-0 break-words">{siteB.error}</span>
+            <button type="button" onClick={onRetryB} className="flex shrink-0 items-center gap-1 rounded-lg bg-secondary px-2.5 py-1 font-bold text-on-dark hover:bg-primary">
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+              {t.retry}
+            </button>
+          </div>
+        )}
       </Section>
     );
   }
@@ -642,6 +684,7 @@ export default function DashboardPanel({
   onRetry,
   onClearB,
   onExport,
+  onCopyLink,
   onPreset,
 }) {
   const a = siteA.data;
@@ -664,22 +707,33 @@ export default function DashboardPanel({
             {/* The budget estimate is for a single site: hidden while comparing two areas. */}
             {!compareMode && <BudgetSection t={t} lang={lang} budgetDzd={budgetDzd} onBudgetChange={onBudgetChange} sim={sim} />}
             <PlanSection t={t} lang={lang} plan={a.plan} sim={sim} showEstimate={!compareMode} />
-            {compareMode && <CompareSection t={t} lang={lang} siteA={siteA} siteB={siteB} onClearB={onClearB} />}
+            {compareMode && <CompareSection t={t} lang={lang} siteA={siteA} siteB={siteB} onClearB={onClearB} onRetryB={() => onRetry("B")} />}
           </div>
         )}
       </div>
 
       <footer className="shrink-0 border-t border-track bg-surface px-5 pb-4 pt-3">
-        {/* The one gold highlight button on screen (COLORS.md rule 5). */}
-        <button
-          type="button"
-          onClick={onExport}
-          disabled={!siteA.data}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-sun px-3 py-3 text-sm font-bold text-on-sun transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-track disabled:text-ink-muted"
-        >
-          <FileDown className="h-4 w-4" />
-          {t.exportPdf}
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onCopyLink}
+            disabled={!siteA.pin}
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-3 text-sm font-bold text-secondary transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border-track disabled:text-ink-muted"
+          >
+            <Link2 className="h-4 w-4" aria-hidden />
+            {t.copyLink}
+          </button>
+          {/* The one gold highlight button on screen (COLORS.md rule 5). */}
+          <button
+            type="button"
+            onClick={onExport}
+            disabled={!siteA.data}
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-sun px-3 py-3 text-sm font-bold text-on-sun transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-track disabled:text-ink-muted"
+          >
+            <FileDown className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">{t.exportPdf}</span>
+          </button>
+        </div>
         <p className="mt-2.5 text-center text-[12px] text-ink-muted">{t.dataCredits}</p>
       </footer>
     </div>
@@ -849,6 +903,7 @@ export function PrintReport({ t, lang, siteA, siteB, compareMode, budgetDzd }) {
             </span>
             <h3>{a.plan.title}</h3>
             <p style={{ margin: 0 }}>{a.plan.rationale}</p>
+            <p className="pr-muted" style={{ margin: "4pt 0 0" }}>{summaryLabel(t, a.plan.summarySource)}</p>
           </div>
           <ul className="pr-list">
             {a.plan.context.map((c) => (

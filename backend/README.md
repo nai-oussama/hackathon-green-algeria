@@ -1,4 +1,4 @@
-# GREEN VISION — FastAPI Geo-AI backend
+# MAWRED — FastAPI Geo-AI backend
 
 Live satellite/climate ingestion (Open-Meteo + NASA POWER), 69-wilaya geolocation, Geo-AI scoring,
 DZD budget & gas-savings simulator, 2026–2035 projections and EN/FR/AR action plans.
@@ -9,7 +9,7 @@ DZD budget & gas-savings simulator, 2026–2035 projections and EN/FR/AR action 
 cd backend
 python -m venv venv
 ./venv/bin/pip install -r requirements.txt
-cp .env.example .env            # optional: ANTHROPIC_API_KEY or GEMINI_API_KEY for AI-enriched summaries
+cp .env.example .env            # optional: GROQ_API_KEY (tried first) and/or GEMINI_API_KEY for AI-written summaries
 ./venv/bin/uvicorn main:app --reload --port 8000
 ```
 

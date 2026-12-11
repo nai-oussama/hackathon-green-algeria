@@ -1,5 +1,5 @@
 /**
- * GREEN VISION: data & scoring service layer.
+ * MAWRED: data & scoring service layer.
  *
  * USE_FASTAPI_BACKEND = false  -> runs fully in the browser:
  *   1. Live climate from Open-Meteo (no API key)
@@ -20,7 +20,7 @@ import { planTexts, contextTexts, interpolate } from "../utils/translations";
 /* Configuration                                                       */
 /* ------------------------------------------------------------------ */
 
-export const USE_FASTAPI_BACKEND = true; // FastAPI Geo-AI engine (GREEN VISION backend); falls back to the in-browser engine if unreachable
+export const USE_FASTAPI_BACKEND = true; // FastAPI Geo-AI engine (MAWRED backend); falls back to the in-browser engine if unreachable
 export const BACKEND_URL = "http://localhost:8000/api/analyze";
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
@@ -232,7 +232,7 @@ async function fetchClimate(lat, lon) {
   try {
     return await fetchOpenMeteo(lat, lon);
   } catch (err) {
-    console.warn("[GREEN VISION] Open-Meteo failed, using cached demo data:", err.message);
+    console.warn("[MAWRED] Open-Meteo failed, using cached demo data:", err.message);
     return fallbackClimate(lat, lon);
   }
 }
@@ -256,7 +256,7 @@ async function fetchPlaceName(lat, lon, lang = "en") {
     const name = a.city ?? a.town ?? a.village ?? a.municipality ?? a.county ?? wilaya ?? data.name ?? coordsLabel;
     return { name, wilaya, country: a.country ?? null, displayName: data.display_name ?? name, source: "nominatim" };
   } catch (err) {
-    console.warn("[GREEN VISION] Nominatim failed, using coordinates:", err.message);
+    console.warn("[MAWRED] Nominatim failed, using coordinates:", err.message);
     return { name: coordsLabel, wilaya: null, country: null, displayName: coordsLabel, source: "coordinates" };
   }
 }
@@ -397,6 +397,7 @@ export function buildActionPlan(site, lang = "en", budgetDzd = DEFAULT_BUDGET_DZ
     type,
     title: tpl.title,
     rationale: interpolate(tpl.rationale, vars),
+    summarySource: { kind: "rules", provider: null, model: null },
     estimate: {
       budgetDzd,
       tech: sim.tech,
@@ -434,7 +435,7 @@ async function analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang }) {
     },
     BACKEND_TIMEOUT_MS
   );
-  if (!data?.scores || !data?.metrics || !data?.plan) throw new Error("Backend response does not match the GREEN VISION schema");
+  if (!data?.scores || !data?.metrics || !data?.plan) throw new Error("Backend response does not match the MAWRED schema");
   return { ...data, lat: data.lat ?? lat, lon: data.lon ?? lon };
 }
 
@@ -458,7 +459,7 @@ export async function analyzeLocation(
     try {
       return await analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang });
     } catch (err) {
-      console.warn("[GREEN VISION] FastAPI backend unavailable, using in-browser engine:", err.message);
+      console.warn("[MAWRED] FastAPI backend unavailable, using in-browser engine:", err.message);
     }
   }
 

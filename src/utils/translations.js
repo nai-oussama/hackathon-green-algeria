@@ -1,5 +1,5 @@
 /**
- * GREEN VISION: i18n dictionary (EN / FR / AR) + number formatting helpers.
+ * MAWRED: i18n dictionary (EN / FR / AR) + number formatting helpers.
  * - `translations`  : UI labels
  * - `planTexts`     : localized AI action plan templates (one per project type)
  * - `contextTexts`  : localized Algerian institutional context messages
@@ -13,7 +13,7 @@ export const LANGUAGES = [
 
 export const translations = {
   en: {
-    appName: "GREEN VISION",
+    appName: "MAWRED",
     tagline: "Geo-AI decision platform for 69 wilayas",
     language: "Language",
     exportPdf: "Export PDF report",
@@ -126,7 +126,7 @@ export const translations = {
     reportTitle: "Site assessment report",
     reportGenerated: "Generated {date}",
     reportFooter:
-      "GREEN VISION. Scores computed from Open-Meteo data by a deterministic engine. Confirm with field surveys before investment.",
+      "MAWRED. Scores computed from Open-Meteo data by a deterministic engine. Confirm with field surveys before investment.",
     coordinates: "Coordinates",
     dataCredits: "Data: Open-Meteo, OpenStreetMap Nominatim, Esri",
     dzd: "DZD",
@@ -146,10 +146,16 @@ export const translations = {
     searchOutside: "These coordinates are outside Algeria.",
     searchClear: "Clear search",
     legendTitle: "Legend",
+    summaryAi: "AI-written summary ({provider}) · scores are calculated by formulas",
+    summaryRules: "Rule-based summary · scores are calculated by formulas",
+    copyLink: "Copy link",
+    linkCopied: "Link copied: anyone with it sees this same analysis.",
+    home: "Home",
+    loadingDetail: "Reading live climate data and computing scores…",
   },
 
   fr: {
-    appName: "GREEN VISION",
+    appName: "MAWRED",
     tagline: "Plateforme Geo-IA d'aide à la décision pour 69 wilayas",
     language: "Langue",
     exportPdf: "Exporter le rapport PDF",
@@ -262,7 +268,7 @@ export const translations = {
     reportTitle: "Rapport d'évaluation du site",
     reportGenerated: "Généré le {date}",
     reportFooter:
-      "GREEN VISION. Scores calculés à partir des données Open-Meteo par un moteur déterministe. À confirmer par des études de terrain avant tout investissement.",
+      "MAWRED. Scores calculés à partir des données Open-Meteo par un moteur déterministe. À confirmer par des études de terrain avant tout investissement.",
     coordinates: "Coordonnées",
     dataCredits: "Données : Open-Meteo, OpenStreetMap Nominatim, Esri",
     dzd: "DA",
@@ -282,10 +288,16 @@ export const translations = {
     searchOutside: "Ces coordonnées sont hors d'Algérie.",
     searchClear: "Effacer la recherche",
     legendTitle: "Légende",
+    summaryAi: "Résumé rédigé par IA ({provider}) · les scores sont calculés par des formules",
+    summaryRules: "Résumé généré par règles · les scores sont calculés par des formules",
+    copyLink: "Copier le lien",
+    linkCopied: "Lien copié : il rouvre exactement cette analyse.",
+    home: "Accueil",
+    loadingDetail: "Lecture des données climatiques et calcul des scores…",
   },
 
   ar: {
-    appName: "GREEN VISION",
+    appName: "موارد",
     tagline: "منصة قرار بالذكاء الاصطناعي الجغرافي لـ 69 ولاية",
     language: "اللغة",
     exportPdf: "تصدير تقرير PDF",
@@ -398,7 +410,7 @@ export const translations = {
     reportTitle: "تقرير تقييم الموقع",
     reportGenerated: "أُنشئ في {date}",
     reportFooter:
-      "GREEN VISION. الدرجات محسوبة من بيانات Open-Meteo بمحرك حتمي. يجب التأكد بدراسات ميدانية قبل الاستثمار.",
+      "موارد. الدرجات محسوبة من بيانات Open-Meteo بمحرك حتمي. يجب التأكد بدراسات ميدانية قبل الاستثمار.",
     coordinates: "الإحداثيات",
     dataCredits: "البيانات: Open-Meteo، OpenStreetMap Nominatim، Esri",
     dzd: "دج",
@@ -418,6 +430,12 @@ export const translations = {
     searchOutside: "هذه الإحداثيات خارج الجزائر.",
     searchClear: "مسح البحث",
     legendTitle: "مفتاح الخريطة",
+    summaryAi: "ملخص كتبه الذكاء الاصطناعي ({provider}) · الدرجات محسوبة بمعادلات",
+    summaryRules: "ملخص قائم على القواعد · الدرجات محسوبة بمعادلات",
+    copyLink: "نسخ الرابط",
+    linkCopied: "تم نسخ الرابط: يعيد فتح هذا التحليل نفسه.",
+    home: "الرئيسية",
+    loadingDetail: "قراءة بيانات المناخ المباشرة وحساب الدرجات…",
   },
 };
 

@@ -1,4 +1,4 @@
-"""Strict Pydantic v2 request / response models for the GREEN VISION API."""
+"""Strict Pydantic v2 request / response models for the MAWRED API."""
 
 from __future__ import annotations
 
@@ -226,10 +226,18 @@ class RoadmapStep(BaseModel):
     text: str
 
 
+class SummarySource(BaseModel):
+    """Who wrote the plan summary. Scores are always computed by the deterministic formulas."""
+    kind: Literal["llm", "rules"]
+    provider: Optional[Literal["groq", "gemini"]] = None
+    model: Optional[str] = None
+
+
 class LegacyPlan(BaseModel):
     type: ProjectType
     title: str
     rationale: str
+    summarySource: SummarySource
     estimate: PlanEstimate
     context: list[ContextItem]
     roadmap: list[RoadmapStep]
@@ -304,4 +312,4 @@ class HealthResponse(BaseModel):
     service: str
     cache_size: int
     version: str
-    llm_provider: Optional[str] = None
+    llm_providers: list[str] = []

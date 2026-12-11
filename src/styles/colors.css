@@ -1,5 +1,5 @@
 /*
- * GREEN VISION colour system. Single source of truth: COLORS.md (project root).
+ * MAWRED colour system. Single source of truth: COLORS.md (project root).
  * Every colour value in the app comes from this file. Components use the Tailwind
  * tokens below (bg-primary, text-ink-muted, …) or the CSS variables, never hex values.
  */

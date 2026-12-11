@@ -1,9 +1,9 @@
-"""GREEN VISION Geo-AI engine.
+"""MAWRED Geo-AI engine.
 
 Layer A — deterministic, explainable scoring (solar, wind, water shield, wildfire & heat risk).
 Layer B — DZD budget simulator, natural-gas substitution KPI, 2026–2035 trajectory,
           ministry geospatial layers and a trilingual institutional action plan
-          (optionally enriched by Claude or Gemini when an API key is configured).
+          (optionally rewritten by Groq, then Gemini, when an API key is configured).
 """
 
 from __future__ import annotations
@@ -32,9 +32,9 @@ from data.wilayas import (
 from services import i18n
 from services.satellite import satellite_service
 
-log = logging.getLogger("greenvision.scoring")
+log = logging.getLogger("mawred.scoring")
 
-ENGINE_VERSION = "greenvision-geoai-2.0"
+ENGINE_VERSION = "mawred-geoai-2.0"
 PROJECTION_START_YEAR = 2026
 PROJECTION_END_YEAR = 2035
 
@@ -399,26 +399,64 @@ def build_action_plan(*, project: str, lang: str, place: str, wilaya: Wilaya, sc
 
 
 # ---------------------------------------------------------------------------
-# Optional LLM enrichment (Claude or Gemini) — never blocks or breaks the response
+# Optional LLM summary: Groq first, then Gemini, then the deterministic text.
+# Never blocks or breaks the response. Keys are read from the environment only and never logged.
 # ---------------------------------------------------------------------------
 LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "6.0"))
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# Defaults checked against the live model lists (Groq GET /openai/v1/models, Gemini GET /v1beta/models).
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
 _llm_cache: TTLCache = TTLCache(maxsize=300, ttl=3600)
 _LANG_NAMES = {"en": "English", "fr": "French", "ar": "Modern Standard Arabic"}
 
 
-def llm_provider() -> str | None:
-    if os.getenv("ANTHROPIC_API_KEY"):
-        return "anthropic"
-    if os.getenv("GEMINI_API_KEY"):
-        return "gemini"
-    return None
+def llm_providers() -> list[str]:
+    """Configured providers, in the order they are tried."""
+    order = [("groq", "GROQ_API_KEY"), ("gemini", "GEMINI_API_KEY")]
+    return [name for name, env in order if os.getenv(env)]
 
 
-async def enrich_summary(plan: dict[str, Any], wilaya: Wilaya, scores: dict[str, Any], sim: dict[str, Any], lang: str) -> str | None:
-    provider = llm_provider()
-    if provider is None:
+def llm_model(provider: str) -> str:
+    if provider == "groq":
+        return os.getenv("GROQ_MODEL") or DEFAULT_GROQ_MODEL
+    return os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
+
+
+async def _call_groq(client: httpx.AsyncClient, prompt: str) -> str:
+    resp = await client.post(
+        GROQ_URL,
+        headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}", "content-type": "application/json"},
+        json={"model": llm_model("groq"), "messages": [{"role": "user", "content": prompt}],
+              "max_completion_tokens": 600, "temperature": 0.4, "reasoning_effort": "low"},
+        timeout=LLM_TIMEOUT_S,
+    )
+    resp.raise_for_status()
+    return resp.json()["choices"][0]["message"]["content"] or ""
+
+
+async def _call_gemini(client: httpx.AsyncClient, prompt: str) -> str:
+    resp = await client.post(
+        GEMINI_URL.format(model=llm_model("gemini")),
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"], "content-type": "application/json"},
+        json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 400, "temperature": 0.4}},
+        timeout=LLM_TIMEOUT_S,
+    )
+    resp.raise_for_status()
+    parts = resp.json()["candidates"][0]["content"].get("parts", [])
+    return "".join(p.get("text", "") for p in parts)
+
+
+_CALLERS = {"groq": _call_groq, "gemini": _call_gemini}
+
+
+async def enrich_summary(plan: dict[str, Any], wilaya: Wilaya, scores: dict[str, Any], sim: dict[str, Any], lang: str) -> tuple[str, str, str] | None:
+    """Return (summary, provider, model), or None when no LLM answered (deterministic text is kept)."""
+    providers = llm_providers()
+    if not providers:
         return None
-    key = (provider, wilaya.code, plan["projectType"], lang, scores["solar"] // 5, scores["wind"] // 5,
+    key = (wilaya.code, plan["projectType"], lang, scores["solar"] // 5, scores["wind"] // 5,
            scores["waterShield"] // 5, scores["wildfireRisk"] // 5, round(sim["capacityMw"]))
     if key in _llm_cache:
         return _llm_cache[key]
@@ -426,44 +464,29 @@ async def enrich_summary(plan: dict[str, Any], wilaya: Wilaya, scores: dict[str,
     prompt = (
         f"You are an Algerian energy and environment planning advisor. Rewrite the following project summary "
         f"for decision-makers of the wilaya of {wilaya.name_en} in {_LANG_NAMES[lang]}. Use 3 concise sentences, "
-        f"keep every number exactly, reference the relevant Algerian institutions (Sonelgaz, CEREFE, ANRH, DGF, "
-        f"Protection Civile) only where relevant, and output only the summary text.\n\n"
+        f"keep every number exactly, and use only the facts given below: do not add new numbers, sources, "
+        f"standards or claims, and never attribute a figure to an institution. You may name the institution that "
+        f"would act (Sonelgaz, CEREFE, ANRH, DGF, Protection Civile) only where clearly relevant. "
+        f"Output only the summary text.\n\n"
         f"Project: {plan['title']}\nSummary: {plan['summary']}\n"
         f"Scores (0-100): solar {scores['solar']}, wind {scores['wind']}, water shield {scores['waterShield']}, "
         f"wildfire risk {scores['wildfireRisk']}. Capacity {sim['capacityMw']} MW, gas saved "
         f"{sim['annualNaturalGasSavedM3']} m3/year, payback {sim['paybackYears']} years."
     )
     client = satellite_service.client
-    try:
-        if provider == "anthropic":
-            resp = await client.post(
-                "https://api.anthropic.com/v1/messages",
-                headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                json={"model": os.getenv("ANTHROPIC_MODEL", "claude-haiku-5-5"), "max_tokens": 400,
-                      "messages": [{"role": "user", "content": prompt}]},
-                timeout=LLM_TIMEOUT_S,
-            )
-            resp.raise_for_status()
-            text = "".join(b.get("text", "") for b in resp.json().get("content", []) if b.get("type") == "text")
-        else:
-            model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-            resp = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"], "content-type": "application/json"},
-                json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 400, "temperature": 0.4}},
-                timeout=LLM_TIMEOUT_S,
-            )
-            resp.raise_for_status()
-            parts = resp.json()["candidates"][0]["content"]["parts"]
-            text = "".join(p.get("text", "") for p in parts)
-        text = text.strip()
-        if len(text) < 40:
-            raise ValueError("LLM summary too short")
-        _llm_cache[key] = text
-        return text
-    except Exception as exc:  # noqa: BLE001 - enrichment is best-effort
-        log.warning("LLM enrichment (%s) failed: %r — using deterministic summary", provider, exc)
-        return None
+    for provider in providers:
+        try:
+            text = (await _CALLERS[provider](client, prompt)).strip()
+            if len(text) < 40:
+                raise ValueError("summary too short")
+            result = (text, provider, llm_model(provider))
+            _llm_cache[key] = result
+            return result
+        except Exception as exc:  # noqa: BLE001 - enrichment is best-effort
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            log.warning("LLM summary via %s failed (%s%s); trying the next option", provider, type(exc).__name__,
+                        f", HTTP {status}" if status else "")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -496,10 +519,12 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
     plan = build_action_plan(project=project, lang=lang, place=place, wilaya=wilaya, scores=scores, sat=sat,
                              sim=sim, target_year=target_year, context=context)
 
+    summary_source = {"kind": "rules", "provider": None, "model": None}
     enriched = await enrich_summary(plan, wilaya, scores, sim, lang)
     if enriched:
-        plan["summary"] = enriched
-        plan["generator"] = f"{llm_provider()}-enriched"
+        plan["summary"], provider, model = enriched
+        plan["generator"] = f"{provider}-enriched"
+        summary_source = {"kind": "llm", "provider": provider, "model": model}
 
     tech_label = i18n.TECH_LABELS[project][lang]
     target_row = next(r for r in projections if r["year"] == target_year)
@@ -560,6 +585,7 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
             "type": project,
             "title": plan["title"],
             "rationale": plan["summary"],
+            "summarySource": summary_source,
             "estimate": {
                 "budgetDzd": simulation["budgetDzd"],
                 "tech": simulation["tech"],

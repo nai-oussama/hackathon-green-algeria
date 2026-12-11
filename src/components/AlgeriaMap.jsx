@@ -31,7 +31,7 @@ const MAX_BOUNDS = L.latLngBounds([17, -11], [38.8, 14.5]);
 /* secondary, water → water, infrastructure → primary)                 */
 /* ------------------------------------------------------------------ */
 
-export const LAYER_DEFS = [
+const LAYER_DEFS = [
   {
     id: "energy",
     labelKey: "layerEnergy",

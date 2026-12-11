@@ -25,12 +25,12 @@ from cachetools import TTLCache
 
 from data.wilayas import ZONE_LABELS, Wilaya, match_wilaya_name, nearest_wilaya
 
-log = logging.getLogger("greenvision.satellite")
+log = logging.getLogger("mawred.satellite")
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 NASA_POWER_URL = "https://power.larc.nasa.gov/api/temporal/climatology/point"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
-USER_AGENT = "GreenVision-ESI-Hackathon/1.0"
+USER_AGENT = "MAWRED-ESI-Hackathon/1.0"
 
 OPEN_METEO_TIMEOUT_S = float(os.getenv("OPEN_METEO_TIMEOUT_S", "6.0"))
 NASA_TIMEOUT_S = 3.0
@@ -246,13 +246,13 @@ class SatelliteService:
         elif nasa is not None:
             source = "NASA POWER Climatology (Open-Meteo unavailable)"
         else:
-            source = f"GREEN VISION offline climatology ({ZONE_LABELS[zone]['en']})"
+            source = f"MAWRED offline climatology ({ZONE_LABELS[zone]['en']})"
 
         return {
             "source": source,
             "timestamp": _now_iso(),
             "liveTelemetry": om is not None,
-            "dataSources": sources or ["GREEN VISION offline climatology"],
+            "dataSources": sources or ["MAWRED offline climatology"],
             "forecastDays": FORECAST_DAYS,
             "tempMaxC": _round(reading["tempMaxC"]),
             "tempMaxMeanC": _round(reading["tempMaxMeanC"]),

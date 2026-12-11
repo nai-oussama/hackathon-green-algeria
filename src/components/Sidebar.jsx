@@ -1,17 +1,21 @@
-import { Languages, Leaf, MapPin } from "lucide-react";
+import { Link } from "react-router";
+import { Languages, MapPin } from "lucide-react";
+import Logo from "./Logo";
 import { PRESETS } from "../services/api";
 import { WILAYAS } from "../data/wilayas";
 import { LANGUAGES } from "../utils/translations";
 
 const fold = (s) => s.normalize("NFKD").replace(/[^\p{L}]/gu, "").toLowerCase();
 
-/** Wilaya code for a preset (matched on its English or French name). */
-const PRESET_CODES = Object.fromEntries(
-  PRESETS.map((p) => {
-    const w = WILAYAS.find((x) => fold(x.en) === fold(p.name) || fold(x.fr) === fold(p.name));
-    return [p.id, w?.code ?? null];
-  })
+/** Wilaya record for each preset (matched on its English or French name): code + localized names. */
+const PRESET_WILAYA = Object.fromEntries(
+  PRESETS.map((p) => [p.id, WILAYAS.find((x) => fold(x.en) === fold(p.name) || fold(x.fr) === fold(p.name)) ?? null])
 );
+const presetName = (p, lang) => {
+  const w = PRESET_WILAYA[p.id];
+  if (!w) return p.name;
+  return lang === "ar" ? w.ar : lang === "fr" ? w.fr : p.name;
+};
 
 function LangSwitcher({ lang, onChange, label }) {
   return (
@@ -41,15 +45,13 @@ export default function Sidebar({ t, lang, onLangChange, onPreset, activePresetI
       aria-label={t.appName}
     >
       {/* Logo: primary + sun only */}
-      <div className="flex items-center gap-3 px-2 py-2">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sun text-on-sun">
-          <Leaf className="h-5 w-5" strokeWidth={2.4} />
-        </span>
+      <Link to="/" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-secondary/60" aria-label={`${t.appName}, ${t.home}`}>
+        <Logo />
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-extrabold leading-tight tracking-[0.04em] text-on-dark">{t.appName}</span>
           <span className="line-clamp-2 block text-[11px] font-medium leading-snug text-on-dark/70">{t.tagline}</span>
         </span>
-      </div>
+      </Link>
 
       {/* Quick jump (demo presets) */}
       <div className="lg:mt-6">
@@ -57,7 +59,7 @@ export default function Sidebar({ t, lang, onLangChange, onPreset, activePresetI
         <ul className="scrollbar-none flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
           {PRESETS.map((p) => {
             const active = activePresetId === p.id;
-            const code = PRESET_CODES[p.id];
+            const code = PRESET_WILAYA[p.id]?.code ?? null;
             return (
               <li key={p.id} className="shrink-0">
                 <button
@@ -70,7 +72,7 @@ export default function Sidebar({ t, lang, onLangChange, onPreset, activePresetI
                 >
                   <MapPin className={`h-4 w-4 shrink-0 ${active ? "text-sun" : "text-on-dark/70"}`} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold leading-tight">{p.name}</span>
+                    <span className="block truncate text-[13px] font-semibold leading-tight">{presetName(p, lang)}</span>
                     <span className="block truncate text-[11px] font-medium leading-tight text-on-dark/70">{t.presetTags[p.id]}</span>
                   </span>
                   {code && (
