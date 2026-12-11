@@ -1,4 +1,4 @@
-"""GREEN VISION — Geo-AI sustainability & clean-energy decision engine (FastAPI).
+"""MAWRED — Geo-AI sustainability & clean-energy decision engine (FastAPI).
 
 Run:  ./venv/bin/uvicorn main:app --reload --port 8000
 Docs: http://localhost:8000/docs
@@ -13,6 +13,8 @@ load_dotenv()  # must run before the services read their env-based settings
 import asyncio  # noqa: E402
 import logging  # noqa: E402
 import os  # noqa: E402
+import time  # noqa: E402
+from collections import defaultdict, deque  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from typing import Any  # noqa: E402
 
@@ -35,18 +37,18 @@ from schemas import (  # noqa: E402
 )
 from services import i18n  # noqa: E402
 from services.satellite import satellite_service  # noqa: E402
-from services.scoring import ENGINE_VERSION, analyze, llm_provider  # noqa: E402
+from services.scoring import ENGINE_VERSION, analyze, llm_providers  # noqa: E402
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-log = logging.getLogger("greenvision")
+log = logging.getLogger("mawred")
 
-SERVICE_NAME = "GREEN VISION Geo-AI Engine"
+SERVICE_NAME = "MAWRED Geo-AI Engine"
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await satellite_service.start()
-    log.info("%s started (engine %s, LLM enrichment: %s)", SERVICE_NAME, ENGINE_VERSION, llm_provider() or "off")
+    log.info("%s started (engine %s, LLM summary: %s)", SERVICE_NAME, ENGINE_VERSION, " > ".join(llm_providers()) or "off")
     try:
         yield
     finally:
@@ -61,15 +63,41 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# CORS: only the frontend origins (Vite dev server and `vite preview`), plus any listed in CORS_ORIGINS.
+DEFAULT_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"]
 _extra_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "*", *_extra_origins],
-    allow_credentials=False,  # required for the "*" wildcard to be honoured by browsers
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[*DEFAULT_ORIGINS, *_extra_origins],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Accept"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+# Rate limiting: sliding one-minute window per client IP on the expensive endpoints.
+RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
+RATE_LIMITED_PATHS = {"/api/analyze", "/api/compare"}
+_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def rate_limit(request: Request, call_next):
+    if request.method == "POST" and request.url.path in RATE_LIMITED_PATHS and RATE_LIMIT_PER_MIN > 0:
+        ip = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        window = _hits[ip]
+        while window and now - window[0] > 60:
+            window.popleft()
+        if len(window) >= RATE_LIMIT_PER_MIN:
+            retry = max(1, int(60 - (now - window[0])) + 1)
+            return JSONResponse(
+                status_code=429,
+                headers={"Retry-After": str(retry)},
+                content={"error": "rate_limited", "message": f"Too many requests. Try again in {retry} s."},
+            )
+        window.append(now)
+    return await call_next(request)
 
 
 # ---------------------------------------------------------------- error handlers
@@ -106,7 +134,7 @@ async def health() -> dict[str, Any]:
         "service": SERVICE_NAME,
         "cache_size": satellite_service.cache_size,
         "version": ENGINE_VERSION,
-        "llm_provider": llm_provider(),
+        "llm_providers": llm_providers(),
     }
 
 

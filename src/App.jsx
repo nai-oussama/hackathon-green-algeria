@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import AlgeriaMap from "./components/AlgeriaMap";
 import DashboardPanel, { PrintReport } from "./components/DashboardPanel";
 import Sidebar from "./components/Sidebar";
@@ -11,21 +12,24 @@ import {
   localizeResult,
 } from "./services/api";
 import { translations } from "./utils/translations";
+import { useLang } from "./lib/lang";
+import { usePageMeta } from "./lib/meta";
 
 const EMPTY_SLOT = { pin: null, data: null, loading: false, error: null };
-const LANG_STORAGE_KEY = "greenvision.lang";
 
-function initialLang() {
-  try {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    return saved && translations[saved] ? saved : "en";
-  } catch {
-    return "en";
-  }
+/** Reads a coordinate pair from the URL (?lat=&lon= or ?b_lat=&b_lon=), if valid and inside Algeria. */
+function pointFromParams(params, latKey, lonKey) {
+  const lat = Number(params.get(latKey));
+  const lon = Number(params.get(lonKey));
+  if (!params.has(latKey) || !params.has(lonKey) || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return isInsideAlgeria(lat, lon) ? { lat, lon } : null;
 }
 
+const round5 = (v) => String(Math.round(v * 1e5) / 1e5);
+
 export default function App() {
-  const [lang, setLang] = useState(initialLang);
+  const { lang, setLang } = useLang();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sites, setSites] = useState({ A: EMPTY_SLOT, B: EMPTY_SLOT });
   const [compareMode, setCompareMode] = useState(false);
   const [layers, setLayers] = useState({ energy: true, water: false, ministry: false });
@@ -132,7 +136,7 @@ export default function App() {
     if (!site) return;
     const previousTitle = document.title;
     const safeName = String(site.location.name).replace(/[^\p{L}\p{N}]+/gu, "-");
-    document.title = `GREEN-VISION-Report-${safeName}`;
+    document.title = `MAWRED-Report-${safeName}`;
     const restore = () => {
       document.title = previousTitle;
       window.removeEventListener("afterprint", restore);
@@ -143,14 +147,6 @@ export default function App() {
 
   // Language: html lang/dir + re-localize plans (local engine) or refetch (backend).
   useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, lang);
-    } catch {
-      /* storage unavailable (private mode): ignore */
-    }
-
     if (USE_FASTAPI_BACKEND) {
       ["A", "B"].forEach((k) => {
         const { pin, data } = sitesRef.current[k];
@@ -165,6 +161,50 @@ export default function App() {
   }, [lang, runAnalysis]);
 
   const dir = lang === "ar" ? "rtl" : "ltr";
+
+  usePageMeta({ title: `${t.appName} · ${t.panelTitle}`, description: t.tagline, lang, path: "/app" });
+
+  // Shareable URLs: restore the analysis from ?lat&lon (A) and ?b_lat&b_lon (B, compare mode) once.
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    const a = pointFromParams(searchParams, "lat", "lon");
+    const b = pointFromParams(searchParams, "b_lat", "b_lon");
+    if (!a) return;
+    setFocus({ lat: a.lat, lon: a.lon, zoom: 8, key: Date.now() });
+    runAnalysis("A", a.lat, a.lon);
+    if (b) {
+      setCompareMode(true);
+      runAnalysis("B", b.lat, b.lon);
+    }
+  }, [searchParams, runAnalysis]);
+
+  // Keep the address bar in sync so the current analysis can always be shared.
+  useEffect(() => {
+    if (!restoredRef.current) return;
+    const next = new URLSearchParams();
+    const { A, B } = sites;
+    if (A.pin) {
+      next.set("lat", round5(A.pin.lat));
+      next.set("lon", round5(A.pin.lon));
+    }
+    if (lang !== "en") next.set("lang", lang);
+    if (compareMode && A.pin && B.pin) {
+      next.set("b_lat", round5(B.pin.lat));
+      next.set("b_lon", round5(B.pin.lon));
+    }
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  }, [sites, lang, compareMode, searchParams, setSearchParams]);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      showToast(t.linkCopied);
+    } catch {
+      showToast(window.location.href);
+    }
+  };
 
   return (
     <>
@@ -222,6 +262,7 @@ export default function App() {
             onRetry={handleRetry}
             onClearB={clearB}
             onExport={handleExport}
+            onCopyLink={handleCopyLink}
             onPreset={handlePreset}
           />
         </aside>

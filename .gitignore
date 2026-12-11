@@ -1,7 +1,21 @@
+# Dependencies & builds
 node_modules/
 dist/
+.vite/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets: API keys live only in backend/.env (never commit it)
 .env
 .env.*
+!.env.example
+
+# Logs & OS files
 *.log
 .DS_Store
-.vite/
+Thumbs.db

@@ -13,7 +13,9 @@ export default function PlaceSearch({ t, lang, dir, onSelect }) {
   const local = useMemo(() => searchPlaces(query), [query]);
   const results = online.q === query && online.results.length ? [...local, ...online.results] : local;
 
-  useEffect(() => setActive(0), [query]);
+  useEffect(() => {
+    setActive(0);
+  }, [query]);
 
   // Close when clicking outside.
   useEffect(() => {
