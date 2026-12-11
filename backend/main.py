@@ -23,8 +23,10 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa: E402
 
-from data.wilayas import WILAYAS_BY_CODE, ZONE_LABELS, haversine_km  # noqa: E402
+from data.wilayas import WILAYAS_BY_CODE, ZONE_LABELS  # noqa: E402
 from schemas import (  # noqa: E402
+    BUDGET_MAX,
+    BUDGET_MIN,
     AnalyzeRequest,
     AnalyzeResponse,
     CompareRequest,
@@ -32,8 +34,10 @@ from schemas import (  # noqa: E402
     HealthResponse,
     Lang,
     PresetsResponse,
+    Priority,
+    RankResponse,
 )
-from services import i18n  # noqa: E402
+from services import ai_engine, i18n  # noqa: E402
 from services.satellite import satellite_service  # noqa: E402
 from services.scoring import ENGINE_VERSION, analyze, llm_provider  # noqa: E402
 
@@ -56,7 +60,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title=SERVICE_NAME,
-    version="2.0.0",
+    version="3.0.0",
     description="Geo-AI sustainability and clean-energy decision platform for Algeria's 58 wilayas.",
     lifespan=lifespan,
 )
@@ -115,48 +119,24 @@ async def analyze_endpoint(req: AnalyzeRequest) -> dict[str, Any]:
     return await analyze(req.lat, req.lon, req.budgetDzd, req.targetYear, req.lang)
 
 
-def _winner(a: float, b: float, margin: float = 2.0) -> str:
-    if abs(a - b) < margin:
-        return "tie"
-    return "A" if a > b else "B"
-
-
 @app.post("/api/compare", response_model=CompareResponse)
 async def compare_endpoint(req: CompareRequest) -> dict[str, Any]:
     a, b = await asyncio.gather(
         analyze(req.pinA.lat, req.pinA.lon, req.budgetDzd, req.targetYear, req.lang),
         analyze(req.pinB.lat, req.pinB.lon, req.budgetDzd, req.targetYear, req.lang),
     )
-    sa, sb = a["scores"], b["scores"]
-    overall = _winner(sa["overallSustainability"], sb["overallSustainability"], margin=1.0)
+    return {"pinA": a, "pinB": b, "comparison": ai_engine.compare_sites(a, b, req.lang)}
 
-    sites = {"A": a, "B": b}
-    win_key = "A" if overall in ("A", "tie") else "B"
-    lose_key = "B" if win_key == "A" else "A"
-    w, lsite = sites[win_key], sites[lose_key]
-    template = i18n.COMPARE[req.lang]["tie" if overall == "tie" else "rec"]
-    recommendation = template.format(
-        winner=win_key,
-        winnerName=w["location"]["name"],
-        winnerScore=w["scores"]["overallSustainability"],
-        loserName=lsite["location"]["name"],
-        loserScore=lsite["scores"]["overallSustainability"],
-        winnerTech=w["simulation"]["recommendedTech"],
-        loserTech=lsite["simulation"]["recommendedTech"],
-    )
-    return {
-        "pinA": a,
-        "pinB": b,
-        "comparison": {
-            "solarWinner": _winner(sa["solar"], sb["solar"]),
-            "windWinner": _winner(sa["wind"], sb["wind"]),
-            "waterWinner": _winner(sa["waterShield"], sb["waterShield"]),
-            "saferSite": _winner(sb["wildfireRisk"], sa["wildfireRisk"]),  # lower risk wins
-            "overallWinner": overall,
-            "distanceKm": round(haversine_km(req.pinA.lat, req.pinA.lon, req.pinB.lat, req.pinB.lon), 1),
-            "recommendation": recommendation,
-        },
-    }
+
+@app.get("/api/rank", response_model=RankResponse)
+async def rank_endpoint(
+    budgetDzd: float = Query(5_000_000_000, ge=BUDGET_MIN, le=BUDGET_MAX, description="National budget to allocate, DZD"),
+    priority: Priority = Query("balanced"),
+    topK: int = Query(5, ge=1, le=58),
+    lang: Lang = Query("en"),
+) -> dict[str, Any]:
+    """Rank the 58 wilayas on representative climate profiles and split the budget across the top-k."""
+    return ai_engine.rank_best_wilayas(budgetDzd, priority, topK, lang)
 
 
 @app.get("/api/presets", response_model=PresetsResponse)

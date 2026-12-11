@@ -8,7 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Lang = Literal["en", "fr", "ar"]
 EcoZone = Literal["coastal_tell", "high_plateaus", "saharan_oasis", "deep_sahara"]
-ProjectType = Literal["SOLAR_FARM", "AGRIVOLTAICS", "WIND_FARM", "FOREST_SHIELD", "URBAN_ROOFTOP", "GREEN_DAM", "SOLAR_DESALINATION"]
+ProjectType = Literal["SOLAR_FARM", "AGRIVOLTAICS", "WIND_FARM", "FOREST_SHIELD", "URBAN_ROOFTOP", "GREEN_DAM", "SOLAR_DESALINATION", "HYBRID_WIND_SOLAR"]
+Priority = Literal["solar", "wind", "water", "reforestation", "balanced"]
+Winner = Literal["A", "B", "tie"]
 Tone = Literal["info", "good", "warning", "alert"]
 
 # Algeria bounding box (with a small margin for border clicks).
@@ -103,15 +105,43 @@ class ScoreDetails(BaseModel):
     fuelFactor: float
 
 
+class ScoreFactor(BaseModel):
+    """Explainable decomposition of one score (ai_engine)."""
+
+    score: int = Field(..., ge=0, le=100)
+    rawMetric: float
+    rawMetricName: str
+    rawMetricUnit: str
+    baseScore: float
+    climateAdjustment: float
+    adjustmentReason: str
+    confidence: float = Field(..., ge=0, le=1)
+    dominantDriver: str
+    subFactors: dict[str, float | str]
+
+
+class ScoreBreakdown(BaseModel):
+    solar: ScoreFactor
+    wind: ScoreFactor
+    waterShield: ScoreFactor
+    wildfireRisk: ScoreFactor
+    hydrogenScore: ScoreFactor
+
+
 class Scores(BaseModel):
     solar: int = Field(..., ge=0, le=100)
     wind: int = Field(..., ge=0, le=100)
-    waterShield: int = Field(..., ge=0, le=100)
+    waterShield: int = Field(..., ge=0, le=100, description="Water-stress urgency & impact potential of water-shield tech (higher = more urgent)")
     wildfireRisk: int = Field(..., ge=0, le=100)
     overallSustainability: int = Field(..., ge=0, le=100)
     water: int = Field(..., ge=0, le=100, description="Alias of waterShield (frontend)")
     fire: int = Field(..., ge=0, le=100, description="Alias of wildfireRisk (frontend)")
     details: ScoreDetails
+    hydrogenScore: Optional[int] = Field(None, ge=0, le=100, description="Green-hydrogen & export readiness")
+    waterIntervention: Optional[Literal["SOLAR_RO_DESALINATION", "SOLAR_AQUIFER_DRIP", "HILL_RESERVOIRS_REUSE"]] = None
+    structuralWildfireRisk: Optional[int] = Field(None, ge=0, le=100, description="Fire-season climatological risk of the wilaya")
+    structuralWaterStress: Optional[int] = Field(None, ge=0, le=100, description="Climatological water stress of the wilaya")
+    scoreBreakdown: Optional[ScoreBreakdown] = None
 
 
 class ProjectionYear(BaseModel):
@@ -144,6 +174,16 @@ class Simulation(BaseModel):
     annualGasExportValueUsd: int
     paybackYears: Optional[float]
     targetYearSnapshot: ProjectionYear
+    # ai_engine extensions (optional, additive)
+    packageName: Optional[str] = None
+    autoSelected: Optional[bool] = None
+    irrigatedOrReforestedHectares: Optional[float] = None
+    annualWaterM3: Optional[int] = None
+    constructionJobs: Optional[int] = None
+    permanentJobs: Optional[int] = None
+    annualOpexDzd: Optional[int] = None
+    annualBenefitDzd: Optional[int] = None
+    capexBreakdownDzd: Optional[dict[str, int]] = None
 
 
 class ContextItem(BaseModel):
@@ -170,6 +210,9 @@ class ActionPlan(BaseModel):
     localContext: list[ContextItem]
     overallSustainability: int
     generator: str
+    executiveInsights: list[str] = Field(default_factory=list)
+    lang: Optional[Lang] = None
+    latencyMs: Optional[float] = None
 
 
 class MinistryLayers(BaseModel):
@@ -265,20 +308,66 @@ class AnalyzeResponse(BaseModel):
     meta: Meta
 
 
+class CategoryResult(BaseModel):
+    category: Literal["solar", "wind", "waterShield", "wildfireSafety", "gasSavings"]
+    label: str
+    valueA: float
+    valueB: float
+    winner: Winner
+
+
 class Comparison(BaseModel):
-    solarWinner: Literal["A", "B", "tie"]
-    windWinner: Literal["A", "B", "tie"]
-    waterWinner: Literal["A", "B", "tie"]
-    saferSite: Literal["A", "B", "tie"]
-    overallWinner: Literal["A", "B", "tie"]
+    solarWinner: Winner
+    windWinner: Winner
+    waterWinner: Winner
+    saferSite: Winner
+    overallWinner: Winner
     distanceKm: float
     recommendation: str
+    gasWinner: Optional[Winner] = None
+    categories: list[CategoryResult] = Field(default_factory=list)
+    winsA: Optional[int] = None
+    winsB: Optional[int] = None
 
 
 class CompareResponse(BaseModel):
     pinA: AnalyzeResponse
     pinB: AnalyzeResponse
     comparison: Comparison
+
+
+class RankedWilaya(BaseModel):
+    rank: int
+    wilayaCode: str = Field(..., pattern=r"^(0[1-9]|[1-4][0-9]|5[0-8])$")
+    wilayaName: str
+    wilayaNameFr: str
+    wilayaNameAr: str
+    ecoZone: EcoZone
+    lat: float
+    lon: float
+    priorityScore: float
+    projectType: ProjectType
+    packageName: str
+    allocatedBudgetDzd: int
+    capacityMw: float
+    annualEnergyGwh: float
+    irrigatedOrReforestedHectares: float
+    desalinationM3PerDay: int
+    annualCo2SavedTons: int
+    annualNaturalGasSavedM3: int
+    jobsCreated: int
+    paybackYears: Optional[float]
+    scores: dict[str, int]
+    rationale: str
+
+
+class RankResponse(BaseModel):
+    budgetDzd: int
+    priority: Priority
+    topK: int
+    evaluatedWilayas: int
+    totals: dict[str, float]
+    ranking: list[RankedWilaya]
 
 
 class Preset(BaseModel):
