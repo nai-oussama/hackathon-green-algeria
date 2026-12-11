@@ -19,7 +19,7 @@ import { planTexts, contextTexts, interpolate } from "../utils/translations";
 /* Configuration                                                       */
 /* ------------------------------------------------------------------ */
 
-export const USE_FASTAPI_BACKEND = false;
+export const USE_FASTAPI_BACKEND = true; // FastAPI Geo-AI engine (algeria-greenos-backend); falls back to the in-browser engine if unreachable
 export const BACKEND_URL = "http://localhost:8000/api/analyze";
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
@@ -491,7 +491,13 @@ export async function analyzeLocation(
   lon,
   { budgetDzd = DEFAULT_BUDGET_DZD, targetYear = DEFAULT_TARGET_YEAR, lang = "en" } = {}
 ) {
-  if (USE_FASTAPI_BACKEND) return analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang });
+  if (USE_FASTAPI_BACKEND) {
+    try {
+      return await analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang });
+    } catch (err) {
+      console.warn("[GreenOS] FastAPI backend unavailable, using in-browser engine:", err.message);
+    }
+  }
 
   // Parallel fetch; both helpers swallow their own errors, so this never rejects.
   const [metrics, location] = await Promise.all([fetchClimate(lat, lon), fetchPlaceName(lat, lon, lang)]);
