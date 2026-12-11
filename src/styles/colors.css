@@ -1,0 +1,48 @@
+/*
+ * GREEN VISION colour system. Single source of truth: COLORS.md (project root).
+ * Every colour value in the app comes from this file. Components use the Tailwind
+ * tokens below (bg-primary, text-ink-muted, …) or the CSS variables, never hex values.
+ */
+
+/* Core, status: exposed as CSS variables AND Tailwind colour tokens. */
+@theme static {
+  --color-primary: #1F2D13;
+  --color-secondary: #384929;
+  --color-sun: #D9A23B;
+  --color-water: #2E7DA1;
+  --color-earth: #B8643C;
+  --color-bg: #F5F1E6;
+  --color-surface: #FFFFFF;
+  --color-track: #E6E0CF;
+
+  --color-success: #384929;
+  --color-warning: #D9A23B;
+  --color-danger: #A63D2F;
+}
+
+/* Text and score-scale variables (COLORS.md §5). */
+:root {
+  --text-primary: #2B2B26;
+  --text-secondary: #6B6A5E;
+  --text-on-dark: #F5F1E6;
+  --text-on-sun: #1F2D13;
+  --text-sun: #7A5A14;
+  --text-water: #24617E;
+  --text-earth: #8F4A2A;
+
+  --score-low: #B8643C;
+  --score-mid: #D9A23B;
+  --score-high: #384929;
+}
+
+/* Tailwind names from COLORS.md (sand, ink, ink-muted, …) as aliases of the variables above. */
+@theme inline {
+  --color-sand: var(--color-bg);
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-secondary);
+  --color-on-dark: var(--text-on-dark);
+  --color-on-sun: var(--text-on-sun);
+  --color-sun-text: var(--text-sun);
+  --color-water-text: var(--text-water);
+  --color-earth-text: var(--text-earth);
+}

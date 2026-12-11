@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AlgeriaMap from "./components/AlgeriaMap";
 import DashboardPanel, { PrintReport } from "./components/DashboardPanel";
+import Sidebar from "./components/Sidebar";
 import {
   DEFAULT_BUDGET_DZD,
   DEFAULT_TARGET_YEAR,
@@ -12,7 +13,7 @@ import {
 import { translations } from "./utils/translations";
 
 const EMPTY_SLOT = { pin: null, data: null, loading: false, error: null };
-const LANG_STORAGE_KEY = "greenos.lang";
+const LANG_STORAGE_KEY = "greenvision.lang";
 
 function initialLang() {
   try {
@@ -27,9 +28,9 @@ export default function App() {
   const [lang, setLang] = useState(initialLang);
   const [sites, setSites] = useState({ A: EMPTY_SLOT, B: EMPTY_SLOT });
   const [compareMode, setCompareMode] = useState(false);
-  const [layers, setLayers] = useState({ energy: true, water: false, greenDam: false, ministry: false });
+  const [layers, setLayers] = useState({ energy: true, water: false, ministry: false });
   const [budgetDzd, setBudgetDzd] = useState(DEFAULT_BUDGET_DZD);
-  const [targetYear, setTargetYear] = useState(DEFAULT_TARGET_YEAR);
+  const targetYear = DEFAULT_TARGET_YEAR; // sent to the backend; the projection view was removed
   const [focus, setFocus] = useState(null);
   const [activePresetId, setActivePresetId] = useState(null);
   const [toast, setToast] = useState(null);
@@ -96,6 +97,17 @@ export default function App() {
     runAnalysis(targetSlot(), preset.lat, preset.lon);
   };
 
+  /** Place search: fly to the result and analyse it, like a map click. */
+  const handleSearchSelect = (place) => {
+    if (!isInsideAlgeria(place.lat, place.lon)) {
+      showToast(translations[langRef.current].searchOutside);
+      return;
+    }
+    setActivePresetId(null);
+    setFocus({ lat: place.lat, lon: place.lon, zoom: place.zoom, bounds: place.bounds, key: Date.now() });
+    runAnalysis(targetSlot(), place.lat, place.lon);
+  };
+
   const handleRetry = (slot) => {
     const pin = sitesRef.current[slot].pin;
     if (pin) runAnalysis(slot, pin.lat, pin.lon);
@@ -120,7 +132,7 @@ export default function App() {
     if (!site) return;
     const previousTitle = document.title;
     const safeName = String(site.location.name).replace(/[^\p{L}\p{N}]+/gu, "-");
-    document.title = `GreenOS-Report-${safeName}`;
+    document.title = `GREEN-VISION-Report-${safeName}`;
     const restore = () => {
       document.title = previousTitle;
       window.removeEventListener("afterprint", restore);
@@ -156,20 +168,28 @@ export default function App() {
 
   return (
     <>
-      <div
-        className="no-print flex min-h-screen flex-col bg-ink-950 text-slate-200 lg:h-screen lg:flex-row lg:overflow-hidden"
-        dir="ltr"
-      >
-        <main className="relative h-[62vh] min-h-[440px] w-full lg:h-full lg:min-h-0 lg:flex-1">
+      {/* Full-page layout: sidebar | analysis panel | map */}
+      <div className="no-print flex min-h-screen flex-col bg-sand lg:h-screen lg:flex-row lg:overflow-hidden" dir="ltr">
+        <Sidebar
+          t={t}
+          lang={lang}
+          onLangChange={setLang}
+          onPreset={handlePreset}
+          activePresetId={activePresetId}
+          dir={dir}
+        />
+
+        <main className="relative order-1 h-[62vh] min-h-[440px] w-full lg:order-3 lg:h-full lg:min-h-0 lg:flex-1">
           <AlgeriaMap
             t={t}
+            lang={lang}
+            dir={dir}
             pinA={sites.A.pin}
             pinB={compareMode ? sites.B.pin : null}
             compareMode={compareMode}
             onToggleCompare={toggleCompare}
             onMapClick={handleMapClick}
-            onPreset={handlePreset}
-            activePresetId={activePresetId}
+            onSearchSelect={handleSearchSelect}
             layers={layers}
             onToggleLayer={toggleLayer}
             focus={focus}
@@ -179,8 +199,9 @@ export default function App() {
               key={toast.id}
               role="status"
               dir={dir}
-              className="gos-toast absolute bottom-16 left-1/2 z-[1200] -translate-x-1/2 rounded-lg border border-amber-300/50 bg-ink-900/95 px-4 py-2.5 text-sm text-amber-100 shadow-2xl backdrop-blur-md"
+              className="gos-toast absolute bottom-20 left-1/2 z-[1200] -translate-x-1/2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-dark"
             >
+              <span className="me-2 inline-block h-2 w-2 rounded-full bg-sun align-middle" />
               {toast.message}
             </div>
           )}
@@ -188,19 +209,16 @@ export default function App() {
 
         <aside
           dir={dir}
-          className="gos-scroll w-full border-t border-ink-700 bg-ink-900 lg:h-full lg:w-[460px] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0"
+          className="order-2 w-full border-t border-track bg-surface lg:h-full lg:w-[420px] lg:shrink-0 lg:border-e lg:border-t-0"
         >
           <DashboardPanel
             t={t}
             lang={lang}
-            onLangChange={setLang}
             siteA={sites.A}
             siteB={sites.B}
             compareMode={compareMode}
             budgetDzd={budgetDzd}
             onBudgetChange={setBudgetDzd}
-            targetYear={targetYear}
-            onTargetYearChange={setTargetYear}
             onRetry={handleRetry}
             onClearB={clearB}
             onExport={handleExport}
@@ -216,7 +234,6 @@ export default function App() {
         siteB={sites.B}
         compareMode={compareMode}
         budgetDzd={budgetDzd}
-        targetYear={targetYear}
       />
     </>
   );
