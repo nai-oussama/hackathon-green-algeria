@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Crosshair, Globe, Loader2, MapPin, Search, X } from "lucide-react";
 import { searchOnline, searchPlaces, wilayaName } from "../lib/search";
+import { OFFLINE_EVENT } from "./ConnectionGate";
 
 /** Google-Maps-style search: wilayas, communes (baladiyat), coordinates, then OpenStreetMap. */
 export default function PlaceSearch({ t, lang, dir, onSelect }) {
@@ -44,6 +45,7 @@ export default function PlaceSearch({ t, lang, dir, onSelect }) {
       setOnline({ q: query, loading: false, results: res, error: false });
     } catch {
       setOnline({ q: query, loading: false, results: [], error: true });
+      if (!navigator.onLine) window.dispatchEvent(new Event(OFFLINE_EVENT));
     }
   };
 
@@ -147,7 +149,7 @@ export default function PlaceSearch({ t, lang, dir, onSelect }) {
               })}
             </ul>
           ) : (
-            <p className="px-3 py-3 text-[12px] text-ink-muted">{online.error ? "OpenStreetMap: —" : t.searchNoResults}</p>
+            <p className="px-3 py-3 text-[12px] text-ink-muted">{online.error ? t.searchOnlineError : t.searchNoResults}</p>
           )}
           <button
             type="button"

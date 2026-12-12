@@ -1,6 +1,6 @@
 """MAWRED Geo-AI engine.
 
-Layer A — deterministic, explainable scoring (solar, wind, water shield, wildfire & heat risk).
+Layer A — deterministic, explainable scoring (solar, wind, water shield) from live data.
 Layer B — DZD budget simulator, natural-gas substitution KPI, 2026–2035 trajectory,
           ministry geospatial layers and a trilingual institutional action plan
           (optionally rewritten by Groq, then Gemini, when an API key is configured).
@@ -16,20 +16,17 @@ import time
 from datetime import date, datetime, timezone
 from typing import Any
 
-import httpx
-from cachetools import TTLCache
 
 from data.wilayas import (
     FOREST_WILAYAS,
     SEA_COAST_WILAYAS,
     URBAN_WILAYAS,
-    WIND_CORRIDOR_WILAYAS,
+    WILAYAS,
     ZONE_LABELS,
     Wilaya,
     haversine_km,
-    nearest_wilaya,
 )
-from services import i18n
+from services import ai_planner, i18n
 from services.satellite import satellite_service
 
 log = logging.getLogger("mawred.scoring")
@@ -59,7 +56,6 @@ PROJECT_ECONOMICS: dict[str, dict[str, float | str]] = {
     "AGRIVOLTAICS": {"tech": "solar", "costPerMw": 135e6, "haPerMw": 1.8, "irrigatedHaPerMw": 1.8, "energyShare": 1.0, "cfFactor": 0.95, "jobsPerMw": 12},
     "URBAN_ROOFTOP": {"tech": "solar", "costPerMw": 140e6, "haPerMw": 0.0, "irrigatedHaPerMw": 0.0, "energyShare": 1.0, "cfFactor": 0.9, "jobsPerMw": 14},
     "WIND_FARM": {"tech": "wind", "costPerMw": 175e6, "haPerMw": 0.4, "irrigatedHaPerMw": 0.0, "energyShare": 1.0, "cfFactor": 1.0, "jobsPerMw": 7},
-    "FOREST_SHIELD": {"tech": "solar", "costPerMw": 120e6, "haPerMw": 0.0, "irrigatedHaPerMw": 0.0, "energyShare": 0.3, "cfFactor": 0.9, "jobsPerMw": 10, "costPerHa": 280_000},
     "GREEN_DAM": {"tech": "solar", "costPerMw": 115e6, "haPerMw": 0.0, "irrigatedHaPerMw": 0.0, "energyShare": 0.35, "cfFactor": 1.0, "jobsPerMw": 10, "costPerHa": 220_000},
     "SOLAR_DESALINATION": {"tech": "solar", "costPerMw": 115e6, "haPerMw": 2.0, "irrigatedHaPerMw": 0.0, "energyShare": 0.55, "cfFactor": 1.0, "jobsPerMw": 9},
 }
@@ -103,88 +99,114 @@ def clear_sky_radiation_mj(lat: float, day: date | None = None) -> float:
 # ---------------------------------------------------------------------------
 # Layer A — scoring
 # ---------------------------------------------------------------------------
-def fuel_factor(zone: str, wilaya: Wilaya, lat: float) -> float:
-    if zone == "coastal_tell":
-        if lat > 34.5 and wilaya.code in FOREST_WILAYAS:
-            return 1.0
-        return 0.8 if lat > 34.5 else 0.7
-    return {"high_plateaus": 0.6, "saharan_oasis": 0.35, "deep_sahara": 0.15}.get(zone, 0.5)
-
-
 def compute_scores(sat: dict[str, Any], lat: float, wilaya: Wilaya, zone: str) -> dict[str, Any]:
+    """Three 0-100 scores from live data only (current conditions, last 2 days + 3-day forecast, dust, NASA normals)."""
     nasa = sat.get("nasaClimatology") or {}
+    cur = sat.get("current") or {}
+    dust = sat.get("dust") or {}
     radiation = sat["solarRadiationMj"]
     t_max = sat["tempMaxC"]
     humidity = sat["humidityPct"]
     precip = sat["precipitationMm"]
     soil = sat["soilMoisture"]
-    et0_daily = sat["evapotranspirationMm"] / max(1, sat.get("forecastDays", 3))
+    et0_daily = sat["evapotranspirationMm"] / max(1, sat.get("forecastDays", 5))
 
-    # --- Solar & agrivoltaics: structural potential (annual) + live clearness + live absolute.
-    annual = nasa.get("solarAnnualMj") or (16.9 + (36.75 - lat) * 0.58)
-    structural = _clamp((annual - 14.0) / (23.5 - 14.0) * 100)
+    # --- Solar & agrivoltaics: long-term potential (NASA) + live clearness + live absolute radiation,
+    #     minus heat losses on the cells and the live Saharan-dust (aerosol) loss.
+    annual = nasa.get("solarAnnualMj")
     clear_sky = max(clear_sky_radiation_mj(lat), 1.0)
     clearness = _clamp(radiation / clear_sky, 0, 1.0)
     live_abs = _clamp((radiation - 8.0) / (26.0 - 8.0) * 100)
     thermal_penalty = max(0.0, t_max - 42.0) * 1.2  # PV temp. coefficient ≈ -0.4 %/°C on hot cells
-    solar = _clamp(0.55 * structural + 0.30 * clearness * 100 + 0.15 * live_abs - thermal_penalty)
+    aod = dust.get("aodMean")
+    dust_penalty = _clamp((aod - 0.3) / 0.7 * 12, 0, 12) if aod is not None else 0.0
+    if annual:
+        structural = _clamp((annual - 14.0) / (23.5 - 14.0) * 100)
+        solar = _clamp(0.55 * structural + 0.30 * clearness * 100 + 0.15 * live_abs - thermal_penalty - dust_penalty)
+    else:  # NASA unavailable: live data only
+        structural = None
+        solar = _clamp(0.65 * clearness * 100 + 0.35 * live_abs - thermal_penalty - dust_penalty)
 
-    # --- Wind at 100 m hub height: blend live forecast with NASA long-term normal.
+    # --- Wind at 100 m: live window blended with the current reading, then with NASA's long-term mean.
     live_wind = sat["windSpeed100mKmh"]
-    blended_wind = 0.5 * live_wind + 0.5 * nasa["wind100mAnnualKmh"] if nasa.get("wind100mAnnualKmh") else live_wind
-    corridor_bonus = 6.0 if wilaya.code in WIND_CORRIDOR_WILAYAS else 0.0
-    wind = _clamp((blended_wind - 10.0) / (30.0 - 10.0) * 100 + corridor_bonus)
+    now_wind = cur.get("windSpeed100mKmh")
+    live_blend = 0.75 * live_wind + 0.25 * now_wind if now_wind is not None else live_wind
+    blended_wind = 0.5 * live_blend + 0.5 * nasa["wind100mAnnualKmh"] if nasa.get("wind100mAnnualKmh") else live_blend
+    wind = _clamp((blended_wind - 10.0) / (30.0 - 10.0) * 100)
 
-    # --- Water & drought shield (higher = more water-secure).
+    # --- Water & drought shield (higher = more water-secure), with the current topsoil moisture.
+    now_soil = cur.get("soilMoisture")
+    soil_eff = 0.5 * soil + 0.5 * now_soil if now_soil is not None else soil
     precip_part = _clamp(precip / 15.0 * 30, 0, 30)
     humidity_part = _clamp((humidity - 15) / 65 * 25, 0, 25)
-    soil_part = _clamp((soil - 0.02) / 0.33 * 25, 0, 25)
+    soil_part = _clamp((soil_eff - 0.02) / 0.33 * 25, 0, 25)
     et_part = _clamp((1 - (et0_daily - 1.5) / 6.0) * 20, 0, 20)
     water = _clamp(precip_part + humidity_part + soil_part + et_part)
 
-    # --- Wildfire & heat risk (higher = more dangerous).
-    heat = _clamp((t_max - 15) / 25, 0, 1)
-    dryness = _clamp((70 - humidity) / 55, 0, 1)
-    rain_deficit = _clamp(1 - precip / 10, 0, 1)
-    soil_dryness = _clamp(1 - (soil - 0.05) / 0.25, 0, 1)
-    gust = _clamp((sat.get("windPeak100mKmh", live_wind) - 20) / 40, 0, 1)
-    raw = 0.35 * heat + 0.25 * dryness + 0.15 * rain_deficit + 0.15 * soil_dryness + 0.10 * gust
-    fuel = fuel_factor(zone, wilaya, lat)
-    fire = _clamp(raw * 100 * (0.3 + 0.7 * fuel))
-
     energy = 0.75 * max(solar, wind) + 0.25 * min(solar, wind)
-    overall = _clamp(0.45 * energy + 0.30 * water + 0.25 * (100 - fire))
+    overall = _clamp(0.60 * energy + 0.40 * water)
 
     return {
         "solar": round(solar),
         "wind": round(wind),
         "waterShield": round(water),
-        "wildfireRisk": round(fire),
         "overallSustainability": round(overall),
         "details": {
-            "solarAnnualMj": round(annual, 2),
+            "solarAnnualMj": round(annual, 2) if annual else None,
             "clearSkyMj": round(clear_sky, 2),
             "clearnessIndex": round(clearness, 2),
-            "solarStructural": round(structural),
+            "solarStructural": round(structural) if structural is not None else None,
             "thermalPenalty": round(thermal_penalty, 1),
+            "dustAod": round(aod, 3) if aod is not None else None,
+            "dustPenalty": round(dust_penalty, 1),
             "blendedWind100mKmh": round(blended_wind, 1),
-            "windCorridorBonus": corridor_bonus,
             "et0DailyMm": round(et0_daily, 2),
-            "heatIndex": round(heat * 100),
-            "drynessIndex": round(dryness * 100),
-            "fuelFactor": fuel,
         },
     }
+
+
+def resource_fit(project: str, scores: dict[str, Any]) -> int:
+    """0-100: how well a project type matches the site's live resources."""
+    solar, wind, water = scores["solar"], scores["wind"], scores["waterShield"]
+    fit = {
+        "SOLAR_FARM": solar,
+        "AGRIVOLTAICS": 0.7 * solar + 0.3 * water,
+        "WIND_FARM": wind,
+        "URBAN_ROOFTOP": solar,
+        "SOLAR_DESALINATION": 0.6 * solar + 0.4 * (100 - water),
+        "GREEN_DAM": 0.5 * solar + 0.5 * (100 - water),
+    }[project]
+    return round(_clamp(fit))
+
+
+def compatible_projects(zone: str, wilaya: Wilaya, lat: float, scores: dict[str, Any], barrage_vert: bool) -> list[str]:
+    """Project types the site's resources and setting actually support, best resource fit first."""
+    solar, wind, water = scores["solar"], scores["wind"], scores["waterShield"]
+    ok = []
+    if solar >= 45 and zone != "coastal_tell":
+        ok.append("SOLAR_FARM")
+    if solar >= 40 and water >= 20:
+        ok.append("AGRIVOLTAICS")
+    if wind >= 50:
+        ok.append("WIND_FARM")
+    if wilaya.code in URBAN_WILAYAS and solar >= 25:
+        ok.append("URBAN_ROOFTOP")
+    if wilaya.code in SEA_COAST_WILAYAS and solar >= 30 and water < 50:  # desalination only where water is short
+        ok.append("SOLAR_DESALINATION")
+    if (barrage_vert or zone == "high_plateaus") and water < 50 and solar >= 35:
+        ok.append("GREEN_DAM")
+    rule = recommend_project(zone, wilaya, lat, scores)
+    if rule not in ok:
+        ok.append(rule)  # the rule-based choice is always allowed
+    return sorted(ok, key=lambda t: -resource_fit(t, scores))
 
 
 def recommend_project(zone: str, wilaya: Wilaya, lat: float, scores: dict[str, Any]) -> str:
     solar, wind, water = scores["solar"], scores["wind"], scores["waterShield"]
     if zone == "coastal_tell":
-        if wilaya.code in FOREST_WILAYAS and lat > 34.5:
-            return "FOREST_SHIELD"
         if wilaya.code in URBAN_WILAYAS:
             return "URBAN_ROOFTOP"
-        if wilaya.code in SEA_COAST_WILAYAS:
+        if wilaya.code in SEA_COAST_WILAYAS and water < 50:
             return "SOLAR_DESALINATION"
         return "AGRIVOLTAICS"
     if zone == "high_plateaus":
@@ -338,17 +360,11 @@ def _fmt_int(value: float, lang: str) -> str:
 
 def build_local_context(scores: dict[str, Any], sat: dict[str, Any], project: str, zone: str, layers: dict[str, Any], lang: str) -> list[dict[str, str]]:
     c = i18n.CONTEXT
-    fire, water = scores["wildfireRisk"], scores["waterShield"]
+    water = scores["waterShield"]
     km = layers["sonelgazGridDistanceKm"]
     items = [{"id": "sonelgaz", "tone": "info", "text": c[f"grid_{layers['gridNetwork'].lower()}"][lang].format(km=km)}]
     if layers["barrageVertZone"] or project == "GREEN_DAM":
         items.append({"id": "barrageVert", "tone": "good", "text": c["barrage_vert"][lang]})
-    if fire >= 60:
-        items.append({"id": "protectionCivile", "tone": "alert", "text": c["fire_alert"][lang].format(fire=fire)})
-    elif fire >= 35:
-        items.append({"id": "protectionCivile", "tone": "warning", "text": c["fire_watch"][lang].format(fire=fire)})
-    else:
-        items.append({"id": "protectionCivile", "tone": "good", "text": c["fire_low"][lang].format(fire=fire)})
     key = "water_stress" if water < 40 else "water_ok"
     items.append({"id": "anrh", "tone": "warning" if water < 40 else "info", "text": c[key][lang].format(water=water)})
     if sat["tempMaxC"] > 42:
@@ -371,14 +387,13 @@ def build_action_plan(*, project: str, lang: str, place: str, wilaya: Wilaya, sc
         "solar": scores["solar"],
         "windScore": scores["wind"],
         "water": scores["waterShield"],
-        "fire": scores["wildfireRisk"],
         "capacity": f"{sim['capacityMw']:.1f}",
         "gas": _fmt_int(sim["annualNaturalGasSavedM3"], lang),
         "homes": _fmt_int(sim["homesPowered"], lang),
         "year": target_year,
     }
-    fire, overall = scores["wildfireRisk"], scores["overallSustainability"]
-    level = "critical" if fire >= 70 or scores["waterShield"] < 15 else "high" if max(scores["solar"], scores["wind"]) >= 70 or fire >= 50 else "strategic"
+    overall = scores["overallSustainability"]
+    level = "critical" if scores["waterShield"] < 15 else "high" if max(scores["solar"], scores["wind"]) >= 70 else "strategic"
     timelines = [t.format(y0=PROJECTION_START_YEAR, year=target_year) for t in i18n.TIMELINES[lang]]
     steps = [
         {"stepNumber": i + 1, "title": title.format(**vars_), "description": desc.format(**vars_), "timeline": timelines[i]}
@@ -399,94 +414,70 @@ def build_action_plan(*, project: str, lang: str, place: str, wilaya: Wilaya, sc
 
 
 # ---------------------------------------------------------------------------
-# Optional LLM summary: Groq first, then Gemini, then the deterministic text.
-# Never blocks or breaks the response. Keys are read from the environment only and never logged.
+# Similar areas (for the chat assistant's map circles)
 # ---------------------------------------------------------------------------
-LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "6.0"))
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-# Defaults checked against the live model lists (Groq GET /openai/v1/models, Gemini GET /v1beta/models).
-DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
-DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
-_llm_cache: TTLCache = TTLCache(maxsize=300, ttl=3600)
-_LANG_NAMES = {"en": "English", "fr": "French", "ar": "Modern Standard Arabic"}
+SIMILAR_RADIUS_KM = 40
 
 
-def llm_providers() -> list[str]:
-    """Configured providers, in the order they are tried."""
-    order = [("groq", "GROQ_API_KEY"), ("gemini", "GEMINI_API_KEY")]
-    return [name for name, env in order if os.getenv(env)]
+async def find_similar_areas(project: str, exclude_code: str | None, count: int, lang: str) -> list[dict[str, Any]]:
+    """Wilaya seats where the same project fits the live resources best (one batched live request)."""
+    seats = list(WILAYAS)
+    sats = await satellite_service.get_climate_many([w.centroid for w in seats])
+    found = []
+    for w, sat in zip(seats, sats):
+        if sat is None or w.code == exclude_code:
+            continue
+        lat, lon = w.centroid
+        scores = compute_scores(sat, lat, w, w.zone)
+        in_belt = _distance_to_polyline_km(lat, lon, BARRAGE_VERT_AXIS) <= 60
+        if project not in compatible_projects(w.zone, w, lat, scores, in_belt):
+            continue
+        found.append({
+            "lat": lat, "lon": lon, "radiusKm": SIMILAR_RADIUS_KM, "name": w.name(lang), "wilayaCode": w.code,
+            "fit": resource_fit(project, scores),
+            "scores": {"solar": scores["solar"], "wind": scores["wind"], "water": scores["waterShield"]},
+        })
+    found.sort(key=lambda a: -a["fit"])
+    return found[:count]
 
 
-def llm_model(provider: str) -> str:
-    if provider == "groq":
-        return os.getenv("GROQ_MODEL") or DEFAULT_GROQ_MODEL
-    return os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
+# ---------------------------------------------------------------------------
+# Inputs for the AI planner (compact, numbers rounded to keep the prompt small)
+# ---------------------------------------------------------------------------
+def _plan_facts(place: str, wilaya: Wilaya, zone: str, lang: str, scores: dict[str, Any], sat: dict[str, Any],
+                layers: dict[str, Any], rules_project: str) -> dict[str, Any]:
+    cur = sat.get("current") or {}
+    nasa = sat.get("nasaClimatology") or {}
+    r = lambda v, d=1: round(v, d) if isinstance(v, (int, float)) else None  # noqa: E731
+    return {
+        "place": place, "wilaya": f"{wilaya.code} {wilaya.name(lang)}", "zone": ZONE_LABELS[zone]["en"],
+        "coastal": wilaya.code in SEA_COAST_WILAYAS, "forestWilaya": wilaya.code in FOREST_WILAYAS,
+        "urbanWilaya": wilaya.code in URBAN_WILAYAS,
+        "scores": {k: scores[k] for k in ("solar", "wind", "waterShield")},
+        "live": {
+            "radiationMjDay": r(sat["solarRadiationMj"]), "wind100mKmh": r(sat["windSpeed100mKmh"]),
+            "tempMaxC": r(sat["tempMaxC"]), "humidityPct": r(sat["humidityPct"], 0), "rain5dMm": r(sat["precipitationMm"]),
+            "soilMoisture": r(sat["soilMoisture"], 3), "nowTempC": r(cur.get("temperatureC")),
+            "nowHumidityPct": r(cur.get("humidityPct"), 0), "dustAod": r((sat.get("dust") or {}).get("aodMean"), 2),
+        },
+        "longTerm": {"solarAnnualMjDay": r(nasa.get("solarAnnualMj")), "wind100mAnnualKmh": r(nasa.get("wind100mAnnualKmh"))},
+        "grid": {"network": layers["gridNetwork"], "nearestSubstationKm": layers["sonelgazGridDistanceKm"]},
+        "aquifer": {"system": layers["aquiferSystem"], "stress": layers["aquiferStressLevel"]},
+        "barrageVertBelt": layers["barrageVertZone"],
+        "ruleBasedSuggestion": rules_project,
+    }
 
 
-async def _call_groq(client: httpx.AsyncClient, prompt: str) -> str:
-    resp = await client.post(
-        GROQ_URL,
-        headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}", "content-type": "application/json"},
-        json={"model": llm_model("groq"), "messages": [{"role": "user", "content": prompt}],
-              "max_completion_tokens": 600, "temperature": 0.4, "reasoning_effort": "low"},
-        timeout=LLM_TIMEOUT_S,
-    )
-    resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"] or ""
-
-
-async def _call_gemini(client: httpx.AsyncClient, prompt: str) -> str:
-    resp = await client.post(
-        GEMINI_URL.format(model=llm_model("gemini")),
-        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"], "content-type": "application/json"},
-        json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 400, "temperature": 0.4}},
-        timeout=LLM_TIMEOUT_S,
-    )
-    resp.raise_for_status()
-    parts = resp.json()["candidates"][0]["content"].get("parts", [])
-    return "".join(p.get("text", "") for p in parts)
-
-
-_CALLERS = {"groq": _call_groq, "gemini": _call_gemini}
-
-
-async def enrich_summary(plan: dict[str, Any], wilaya: Wilaya, scores: dict[str, Any], sim: dict[str, Any], lang: str) -> tuple[str, str, str] | None:
-    """Return (summary, provider, model), or None when no LLM answered (deterministic text is kept)."""
-    providers = llm_providers()
-    if not providers:
-        return None
-    key = (wilaya.code, plan["projectType"], lang, scores["solar"] // 5, scores["wind"] // 5,
-           scores["waterShield"] // 5, scores["wildfireRisk"] // 5, round(sim["capacityMw"]))
-    if key in _llm_cache:
-        return _llm_cache[key]
-
-    prompt = (
-        f"You are an Algerian energy and environment planning advisor. Rewrite the following project summary "
-        f"for decision-makers of the wilaya of {wilaya.name_en} in {_LANG_NAMES[lang]}. Use 3 concise sentences, "
-        f"keep every number exactly, and use only the facts given below: do not add new numbers, sources, "
-        f"standards or claims, and never attribute a figure to an institution. You may name the institution that "
-        f"would act (Sonelgaz, CEREFE, ANRH, DGF, Protection Civile) only where clearly relevant. "
-        f"Output only the summary text.\n\n"
-        f"Project: {plan['title']}\nSummary: {plan['summary']}\n"
-        f"Scores (0-100): solar {scores['solar']}, wind {scores['wind']}, water shield {scores['waterShield']}, "
-        f"wildfire risk {scores['wildfireRisk']}. Capacity {sim['capacityMw']} MW, gas saved "
-        f"{sim['annualNaturalGasSavedM3']} m3/year, payback {sim['paybackYears']} years."
-    )
-    client = satellite_service.client
-    for provider in providers:
-        try:
-            text = (await _CALLERS[provider](client, prompt)).strip()
-            if len(text) < 40:
-                raise ValueError("summary too short")
-            result = (text, provider, llm_model(provider))
-            _llm_cache[key] = result
-            return result
-        except Exception as exc:  # noqa: BLE001 - enrichment is best-effort
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            log.warning("LLM summary via %s failed (%s%s); trying the next option", provider, type(exc).__name__,
-                        f", HTTP {status}" if status else "")
-    return None
+def _plan_catalog(sims: dict[str, dict[str, Any]], scores: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
+        t: {
+            "label": i18n.TECH_LABELS[t]["en"],
+            "resourceFit": resource_fit(t, scores),
+            "capacityMw": round(s["capacityMw"], 2), "annualGwh": round(s["annualEnergyGwh"], 2), "jobs": s["jobsCreated"],
+            "paybackYears": s["paybackYears"], "co2TonsPerYear": round(s["annualCo2SavedTons"]), "landHa": round(s["landHectares"], 1),
+        }
+        for t, s in sims.items()
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -510,21 +501,46 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
     sat, sat_hit = geo["_climate"]
 
     scores = compute_scores(sat, lat, wilaya, zone)
-    project = recommend_project(zone, wilaya, lat, scores)
-    sim = simulate_budget(budget_dzd, scores, project, sat["tempMaxMeanC"])
-    projections = build_projections(sim, target_year)
+    rules_project = recommend_project(zone, wilaya, lat, scores)
     layers = ministry_layers(lat, lon, wilaya, zone, scores["waterShield"], lang)
     place = geo["place"] or wilaya.name(lang)
+
+    # Every project type simulated for this budget; the AI may only choose among those the site's
+    # resources support (best resource fit first).
+    sims = {t: simulate_budget(budget_dzd, scores, t, sat["tempMaxMeanC"]) for t in PROJECT_ECONOMICS}
+    allowed = compatible_projects(zone, wilaya, lat, scores, layers["barrageVertZone"])
+    ai = await ai_planner.suggest_plan(
+        satellite_service.client,
+        facts=_plan_facts(place, wilaya, zone, lang, scores, sat, layers, rules_project),
+        catalog=_plan_catalog({t: sims[t] for t in allowed}, scores),
+        lang=lang,
+        cache_key=(round(lat, 2), round(lon, 2), round(budget_dzd),
+                   scores["solar"] // 5, scores["wind"] // 5, scores["waterShield"] // 5),
+    )
+    project = ai[0]["projectType"] if ai else rules_project
+    sim = sims[project]
+    projections = build_projections(sim, target_year)
     context = build_local_context(scores, sat, project, zone, layers, lang)
     plan = build_action_plan(project=project, lang=lang, place=place, wilaya=wilaya, scores=scores, sat=sat,
                              sim=sim, target_year=target_year, context=context)
 
-    summary_source = {"kind": "rules", "provider": None, "model": None}
-    enriched = await enrich_summary(plan, wilaya, scores, sim, lang)
-    if enriched:
-        plan["summary"], provider, model = enriched
-        plan["generator"] = f"{provider}-enriched"
-        summary_source = {"kind": "llm", "provider": provider, "model": model}
+    plan_source: dict[str, Any] = {"kind": "rules", "provider": None, "model": None}
+    alternatives: list[dict[str, Any]] = []
+    if ai:
+        suggestion, provider, model = ai
+        plan["title"], plan["summary"] = suggestion["title"], suggestion["summary"]
+        # The AI writes the 3 phases; template-only extra phases are dropped so the roadmap is one voice.
+        plan["steps"] = [
+            {**step, "title": ai_step["title"], "description": ai_step["description"]}
+            for step, ai_step in zip(plan["steps"], suggestion["steps"])
+        ]
+        plan["generator"] = f"{provider}-ai-plan"
+        plan_source = {"kind": "llm", "provider": provider, "model": model}
+        alternatives = [
+            {"type": alt["projectType"], "title": i18n.TECH_LABELS[alt["projectType"]][lang], "reason": alt["reason"],
+             "capacityMw": round(sims[alt["projectType"]]["capacityMw"], 2), "paybackYears": sims[alt["projectType"]]["paybackYears"]}
+            for alt in suggestion["alternatives"]
+        ]
 
     tech_label = i18n.TECH_LABELS[project][lang]
     target_row = next(r for r in projections if r["year"] == target_year)
@@ -554,9 +570,8 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
         },
         "satellite": {k: v for k, v in sat.items() if k != "days"},
         "scores": {
-            **{k: scores[k] for k in ("solar", "wind", "waterShield", "wildfireRisk", "overallSustainability")},
+            **{k: scores[k] for k in ("solar", "wind", "waterShield", "overallSustainability")},
             "water": scores["waterShield"],
-            "fire": scores["wildfireRisk"],
             "details": scores["details"],
         },
         "simulation": simulation,
@@ -578,14 +593,17 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
             "rainTotal": sat["precipitationMm"],
             "days": sat.get("days", []),
             "source": "live" if live else "fallback",
-            "fallbackFrom": None if live else sat["source"],
+            "fallbackFrom": None,
+            "current": sat.get("current") or None,
+            "dustAod": (sat.get("dust") or {}).get("aodMean"),
             "fetchedAt": sat["timestamp"],
         },
         "plan": {
             "type": project,
             "title": plan["title"],
             "rationale": plan["summary"],
-            "summarySource": summary_source,
+            "planSource": plan_source,
+            "alternatives": alternatives,
             "estimate": {
                 "budgetDzd": simulation["budgetDzd"],
                 "tech": simulation["tech"],
@@ -599,7 +617,8 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
             },
             "context": context,
             "roadmap": [{"step": s["stepNumber"], "duration": s["timeline"], "text": f"{s['title']}: {s['description']}"} for s in plan["steps"]],
-            "confidence": "high" if live else "medium",
+            # high = all live sources answered (forecast + long-term climatology + air quality)
+            "confidence": "high" if sat.get("nasaClimatology") and sat.get("dust") else "medium",
         },
         "meta": {
             "engine": ENGINE_VERSION,
@@ -615,15 +634,10 @@ async def analyze(lat: float, lon: float, budget_dzd: float, target_year: int, l
 
 
 async def _geo_then_climate(lat: float, lon: float, lang: str) -> tuple[dict[str, Any], bool]:
-    """Run reverse geocoding and climate ingestion concurrently.
-
-    The climate fallback needs the eco-zone, which comes from the offline Haversine wilaya, so the
-    zone is resolved first (pure CPU, microseconds) and both network calls start together.
-    """
-    provisional_zone = nearest_wilaya(lat, lon)[0].zone
+    """Run reverse geocoding and live climate ingestion concurrently (raises LiveDataUnavailable)."""
     (geo, geo_hit), climate = await asyncio.gather(
         satellite_service.reverse_geocode(lat, lon, lang),
-        satellite_service.get_climate(lat, lon, provisional_zone),
+        satellite_service.get_climate(lat, lon),
     )
     geo = dict(geo)
     geo["_climate"] = climate

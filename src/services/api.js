@@ -4,7 +4,7 @@
  * USE_FASTAPI_BACKEND = false  -> runs fully in the browser:
  *   1. Live climate from Open-Meteo (no API key)
  *   2. Place / wilaya name from OSM Nominatim (isolated try/catch, never breaks the app)
- *   3. Deterministic 0–100 scoring engine (solar, wind, water shield, wildfire & heat risk)
+ *   3. Deterministic 0–100 scoring engine (solar, wind, water shield) from live data
  *   4. Structured "AI Action Plan" JSON
  *
  * USE_FASTAPI_BACKEND = true   -> POSTs { lat, lon, budgetDzd, targetYear, lang } to BACKEND_URL
@@ -21,7 +21,10 @@ import { planTexts, contextTexts, interpolate } from "../utils/translations";
 /* ------------------------------------------------------------------ */
 
 export const USE_FASTAPI_BACKEND = true; // FastAPI Geo-AI engine (MAWRED backend); falls back to the in-browser engine if unreachable
-export const BACKEND_URL = "http://localhost:8000/api/analyze";
+/** Backend address (not a secret). Override with VITE_API_BASE, e.g. for a deployed server. */
+export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000";
+export const BACKEND_URL = `${API_BASE}/api/analyze`;
+export const CHAT_URL = `${API_BASE}/api/chat`;
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse";
@@ -49,20 +52,16 @@ const PROJECT_ECONOMICS = {
   AGRIVOLTAICS: { tech: "solar", costPerMw: 135e6, haPerMw: 1.8, energyShare: 1, cfFactor: 0.95, jobsPerMw: 12 },
   URBAN_ROOFTOP: { tech: "solar", costPerMw: 140e6, haPerMw: 0, energyShare: 1, cfFactor: 0.9, jobsPerMw: 14 },
   WIND_FARM: { tech: "wind", costPerMw: 175e6, haPerMw: 0.4, energyShare: 1, cfFactor: 1, jobsPerMw: 7 },
-  FOREST_SHIELD: { tech: "solar", costPerMw: 120e6, haPerMw: 0, energyShare: 0.3, cfFactor: 0.9, jobsPerMw: 10, costPerHa: 280_000 },
   GREEN_DAM: { tech: "solar", costPerMw: 115e6, haPerMw: 0, energyShare: 0.35, cfFactor: 1, jobsPerMw: 10, costPerHa: 220_000 },
 };
 
-/**
- * Quick-jump demo presets. `fallback` = realistic cached 7-day readings (early-winter
- * conditions) used only if Open-Meteo is unreachable during the live demo.
- */
+/** Quick-jump demo presets (coordinates only: every analysis uses live data). */
 export const PRESETS = [
-  { id: "adrar", name: "Adrar", lat: 27.87, lon: -0.28, fallback: { tempMax: 24.1, radiation: 15.8, wind100: 24.5, humidity: 24, rainTotal: 0 } },
-  { id: "algiers", name: "Algiers", lat: 36.75, lon: 3.05, fallback: { tempMax: 17.4, radiation: 9.4, wind100: 19.2, humidity: 72, rainTotal: 18.6 } },
-  { id: "tizi", name: "Tizi Ouzou", lat: 36.71, lon: 4.05, fallback: { tempMax: 15.2, radiation: 8.8, wind100: 14.1, humidity: 77, rainTotal: 31.5 } },
-  { id: "ghardaia", name: "Ghardaïa", lat: 32.49, lon: 3.67, fallback: { tempMax: 18.3, radiation: 13.4, wind100: 20.3, humidity: 40, rainTotal: 1.2 } },
-  { id: "biskra", name: "Biskra", lat: 34.85, lon: 5.73, fallback: { tempMax: 19.6, radiation: 12.2, wind100: 17.4, humidity: 47, rainTotal: 2.4 } },
+  { id: "adrar", name: "Adrar", lat: 27.87, lon: -0.28 },
+  { id: "algiers", name: "Algiers", lat: 36.75, lon: 3.05 },
+  { id: "tizi", name: "Tizi Ouzou", lat: 36.71, lon: 4.05 },
+  { id: "ghardaia", name: "Ghardaïa", lat: 32.49, lon: 3.67 },
+  { id: "biskra", name: "Biskra", lat: 34.85, lon: 5.73 },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -80,15 +79,6 @@ export function isInsideAlgeria(lat, lon) {
     }
     return inside;
   });
-}
-
-function distanceKm(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const toRad = (d) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
 }
 
 /** Climate zone classifier used to tailor the action plan. */
@@ -120,16 +110,34 @@ function sum(values) {
   return nums.reduce((s, v) => s + v, 0);
 }
 
+/** No internet connection: the app shows its minimal offline screen. */
+export class OfflineError extends Error {
+  constructor() {
+    super("offline");
+    this.name = "OfflineError";
+  }
+}
+
+/** Online, but live data could not be obtained right now: the app shows a short "try again" message. */
+export class DataUnavailableError extends Error {
+  constructor() {
+    super("data unavailable");
+    this.name = "DataUnavailableError";
+  }
+}
+
+/** fetch() with a timeout. Errors carry a `kind`: "network" (no connection), "timeout" or "http". */
 async function fetchJson(url, options = {}, timeoutMs = 6000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).hostname}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { kind: "http", status: res.status });
     return await res.json();
   } catch (err) {
-    if (err.name === "AbortError") throw new Error(`Request timed out after ${timeoutMs / 1000}s`);
-    throw err;
+    if (err.kind) throw err;
+    if (err.name === "AbortError") throw Object.assign(new Error("timeout"), { kind: "timeout" });
+    throw Object.assign(new Error("network"), { kind: "network" });
   } finally {
     clearTimeout(timer);
   }
@@ -163,9 +171,11 @@ async function fetchOpenMeteo(lat, lon) {
     longitude: lon.toFixed(4),
     daily: "temperature_2m_max,precipitation_sum,shortwave_radiation_sum",
     hourly: "wind_speed_100m,relative_humidity_2m",
+    current: "temperature_2m,relative_humidity_2m,wind_speed_100m",
     wind_speed_unit: "kmh",
-    timezone: "auto",
-    forecast_days: "7",
+    timezone: "Africa/Algiers",
+    past_days: "2",
+    forecast_days: "3",
   });
   const data = await fetchJson(`${OPEN_METEO_URL}?${params.toString()}`, {}, OPEN_METEO_TIMEOUT_MS);
   const daily = data?.daily ?? {};
@@ -183,8 +193,10 @@ async function fetchOpenMeteo(lat, lon) {
   };
 
   if (![metrics.tempMax, metrics.radiation, metrics.wind100, metrics.humidity].every(Number.isFinite)) {
-    throw new Error("Open-Meteo returned incomplete data");
+    throw Object.assign(new Error("incomplete"), { kind: "http" });
   }
+  const cur = data?.current ?? {};
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
   const days = (daily.time ?? []).map((date, i) => ({
     date,
@@ -202,39 +214,17 @@ async function fetchOpenMeteo(lat, lon) {
     humidity: round(metrics.humidity, 0),
     rainTotal: round(metrics.rainTotal, 1),
     days,
+    current: {
+      time: cur.time ?? null,
+      temperatureC: num(cur.temperature_2m),
+      humidityPct: num(cur.relative_humidity_2m),
+      windSpeed100mKmh: num(cur.wind_speed_100m),
+    },
+    dustAod: null,
     source: "live",
     fallbackFrom: null,
     fetchedAt: new Date().toISOString(),
   };
-}
-
-function fallbackClimate(lat, lon) {
-  const nearest = PRESETS.reduce((best, p) =>
-    distanceKm(lat, lon, p.lat, p.lon) < distanceKm(lat, lon, best.lat, best.lon) ? p : best
-  );
-  const f = nearest.fallback;
-  return {
-    tempMax: f.tempMax,
-    tempPeak: round(f.tempMax + 2.5, 1),
-    radiation: f.radiation,
-    wind100: f.wind100,
-    windPeak: round(f.wind100 * 1.8, 1),
-    humidity: f.humidity,
-    rainTotal: f.rainTotal,
-    days: [],
-    source: "fallback",
-    fallbackFrom: nearest.name,
-    fetchedAt: new Date().toISOString(),
-  };
-}
-
-async function fetchClimate(lat, lon) {
-  try {
-    return await fetchOpenMeteo(lat, lon);
-  } catch (err) {
-    console.warn("[MAWRED] Open-Meteo failed, using cached demo data:", err.message);
-    return fallbackClimate(lat, lon);
-  }
 }
 
 /** Reverse geocoding. Isolated: any failure returns coordinates, never throws. */
@@ -256,7 +246,7 @@ async function fetchPlaceName(lat, lon, lang = "en") {
     const name = a.city ?? a.town ?? a.village ?? a.municipality ?? a.county ?? wilaya ?? data.name ?? coordsLabel;
     return { name, wilaya, country: a.country ?? null, displayName: data.display_name ?? name, source: "nominatim" };
   } catch (err) {
-    console.warn("[MAWRED] Nominatim failed, using coordinates:", err.message);
+    console.warn("[MAWRED] Place-name lookup failed, showing coordinates:", err.kind ?? err.message);
     return { name: coordsLabel, wilaya: null, country: null, displayName: coordsLabel, source: "coordinates" };
   }
 }
@@ -265,10 +255,8 @@ async function fetchPlaceName(lat, lon, lang = "en") {
 /* Layer A: deterministic scoring engine                               */
 /* ------------------------------------------------------------------ */
 
-const FUEL_FACTOR = { tellForest: 1, tell: 0.85, steppe: 0.8, oasis: 0.65, sahara: 0.55 };
-
 export function computeScores(metrics, lat, zone, date = new Date()) {
-  const { radiation, wind100, humidity, rainTotal, tempMax } = metrics;
+  const { radiation, wind100, humidity, rainTotal } = metrics;
 
   // Solar: live clearness index vs. FAO-56 clear sky + structural latitude potential.
   const clearSky = Math.max(clearSkyRadiation(lat, date), 1);
@@ -277,38 +265,31 @@ export function computeScores(metrics, lat, zone, date = new Date()) {
   const solar = clamp(0.55 * clearness * 100 + 0.45 * latitudePotential);
 
   // Wind: 10 km/h (cut-in economics) -> 0, 30 km/h (≈8.3 m/s, excellent) -> 100.
-  const wind = clamp(((wind100 - 10) / 20) * 100);
+  // Real time: the current 100 m reading is blended in (25 %).
+  const nowWind = metrics.current?.windSpeed100mKmh;
+  const windEff = nowWind == null ? wind100 : 0.75 * wind100 + 0.25 * nowWind;
+  const wind = clamp(((windEff - 10) / 20) * 100);
 
   // Water / drought shield: higher = better water security.
   const rainPart = clamp((rainTotal / 25) * 55, 0, 55);
   const humidityPart = clamp(((humidity - 15) / 60) * 45, 0, 45);
   const water = clamp(rainPart + humidityPart);
 
-  // Wildfire & heat risk: higher = more dangerous.
-  const heat = clamp(((tempMax - 12) / 30) * 100);
-  const dryness = clamp(((65 - humidity) / 55) * 100);
-  const rainDeficit = clamp(100 - rainTotal * 8);
-  const raw = 0.45 * heat + 0.35 * dryness + 0.2 * rainDeficit;
-  const fire = clamp(raw * (0.55 + 0.45 * (FUEL_FACTOR[zone] ?? 0.7)));
-
   return {
     solar: Math.round(solar),
     wind: Math.round(wind),
     water: Math.round(water),
-    fire: Math.round(fire),
     details: {
       clearSkyMj: round(clearSky, 1),
       clearnessIndex: round(clearness, 2),
       latitudePotential: Math.round(latitudePotential),
-      heatIndex: Math.round(heat),
-      drynessIndex: Math.round(dryness),
     },
   };
 }
 
 export function recommendProject(zone, scores) {
-  if (zone === "tellForest") return "FOREST_SHIELD";
   if (scores.wind >= 65 && scores.wind > scores.solar) return "WIND_FARM";
+  if (zone === "tellForest") return "AGRIVOLTAICS";
   if (zone === "tell") return "URBAN_ROOFTOP";
   if (zone === "steppe") return scores.solar >= 55 ? "AGRIVOLTAICS" : "GREEN_DAM";
   if (zone === "oasis") return scores.solar >= 55 ? "AGRIVOLTAICS" : "SOLAR_FARM";
@@ -360,16 +341,13 @@ export function simulateBudget(budgetDzd, scores, type) {
 
 function buildContext(zone, scores, type, lang) {
   const c = contextTexts[lang] ?? contextTexts.en;
-  const vars = { fire: scores.fire, water: scores.water };
+  const vars = { water: scores.water };
   const items = [];
 
   items.push(zone === "sahara" ? { id: "sktm", tone: "info", text: c.sktm } : { id: "grid", tone: "info", text: c.grid15000 });
 
   if (zone === "steppe" || type === "GREEN_DAM") items.push({ id: "barrageVert", tone: "good", text: c.barrageVert });
 
-  if (scores.fire >= 60) items.push({ id: "protectionCivile", tone: "alert", text: interpolate(c.fireAlert, vars) });
-  else if (scores.fire >= 35) items.push({ id: "protectionCivile", tone: "warning", text: interpolate(c.fireWatch, vars) });
-  else items.push({ id: "protectionCivile", tone: "good", text: interpolate(c.fireLow, vars) });
 
   items.push(
     scores.water < 35
@@ -397,7 +375,8 @@ export function buildActionPlan(site, lang = "en", budgetDzd = DEFAULT_BUDGET_DZ
     type,
     title: tpl.title,
     rationale: interpolate(tpl.rationale, vars),
-    summarySource: { kind: "rules", provider: null, model: null },
+    planSource: { kind: "rules", provider: null, model: null },
+    alternatives: [],
     estimate: {
       budgetDzd,
       tech: sim.tech,
@@ -411,7 +390,7 @@ export function buildActionPlan(site, lang = "en", budgetDzd = DEFAULT_BUDGET_DZ
     },
     context: buildContext(site.zone, site.scores, type, lang),
     roadmap: tpl.steps.map((text, i) => ({ step: i + 1, duration: texts.durations[i], text })),
-    confidence: site.metrics.source === "live" ? "high" : "medium",
+    confidence: "medium", // browser engine: live forecast only (no long-term climatology or dust data)
   };
 }
 
@@ -445,7 +424,7 @@ async function analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang }) {
  *   id, lat, lon, zone,
  *   location: { name, wilaya, country, displayName, source },
  *   metrics:  { tempMax, tempPeak, radiation, wind100, windPeak, humidity, rainTotal, days[], source, fallbackFrom, fetchedAt },
- *   scores:   { solar, wind, water, fire, details },
+ *   scores:   { solar, wind, water, details },
  *   plan:     { type, title, rationale, estimate{}, context[], roadmap[], confidence },
  *   meta:     { engine, generatedAt, targetYear }
  * }
@@ -455,16 +434,25 @@ export async function analyzeLocation(
   lon,
   { budgetDzd = DEFAULT_BUDGET_DZD, targetYear = DEFAULT_TARGET_YEAR, lang = "en" } = {}
 ) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new OfflineError();
+
   if (USE_FASTAPI_BACKEND) {
     try {
       return await analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang });
     } catch (err) {
-      console.warn("[MAWRED] FastAPI backend unavailable, using in-browser engine:", err.message);
+      console.warn("[MAWRED] Backend unavailable, using the in-browser engine:", err.kind ?? err.message);
     }
   }
 
-  // Parallel fetch; both helpers swallow their own errors, so this never rejects.
-  const [metrics, location] = await Promise.all([fetchClimate(lat, lon), fetchPlaceName(lat, lon, lang)]);
+  // In-browser engine: live Open-Meteo data only. No stored readings are ever substituted.
+  let metrics;
+  try {
+    metrics = await fetchOpenMeteo(lat, lon);
+  } catch (err) {
+    if (err.kind === "network" || (typeof navigator !== "undefined" && navigator.onLine === false)) throw new OfflineError();
+    throw new DataUnavailableError();
+  }
+  const location = await fetchPlaceName(lat, lon, lang);
 
   const zone = classifyZone(lat, lon);
   const scores = computeScores(metrics, lat, zone);
@@ -479,4 +467,28 @@ export async function analyzeLocation(
     meta: { engine: "local-deterministic-v1", generatedAt: new Date().toISOString(), targetYear },
   };
   return { ...site, plan: buildActionPlan(site, lang, budgetDzd) };
+}
+
+/**
+ * Project assistant. Returns { reply, areas: [{ lat, lon, radiusKm, name, wilayaCode, fit, scores }] }.
+ * Throws OfflineError without a connection, DataUnavailableError for any other failure.
+ */
+export async function askAssistant({ messages, context, lang }) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new OfflineError();
+  try {
+    const data = await fetchJson(
+      CHAT_URL,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ lang, messages, context }),
+      },
+      BACKEND_TIMEOUT_MS
+    );
+    if (typeof data?.reply !== "string" || !Array.isArray(data?.areas)) throw new Error("bad response");
+    return data;
+  } catch (err) {
+    if (err.kind === "network" && typeof navigator !== "undefined" && navigator.onLine === false) throw new OfflineError();
+    throw new DataUnavailableError();
+  }
 }

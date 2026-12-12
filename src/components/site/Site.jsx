@@ -1,9 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { ExternalLink, Map as MapIcon, Menu, X } from "lucide-react";
+import { Map as MapIcon, Menu, X } from "lucide-react";
 import Logo from "../Logo";
-import { GITHUB_URL, SITE } from "../../content/site";
+import { SITE } from "../../content/site";
 import { useLang } from "../../lib/lang";
 import { usePageMeta } from "../../lib/meta";
 import { LANGUAGES } from "../../utils/translations";
@@ -16,7 +16,6 @@ export const NAV = [
   ["/use-cases", "useCases"],
   ["/api-docs", "api"],
   ["/faq", "faq"],
-  ["/contact", "contact"],
 ];
 
 /** Site text for the current language. */
@@ -73,9 +72,8 @@ function SiteHeader() {
         {s.nav.skip}
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5" aria-label={`${t.appName}, ${s.nav.home}`}>
-          <Logo size="h-9 w-9" />
-          <span className="text-[16px] font-extrabold tracking-[0.04em]">{t.appName}</span>
+        <Link to="/" className="flex items-center" aria-label={`${t.appName}, ${s.nav.home}`}>
+          <Logo variant="full" tone="light" height={44} label={`${t.appName}, ${s.nav.home}`} />
         </Link>
 
         <nav aria-label={s.nav.menu} className="ms-4 hidden items-center gap-0.5 xl:flex">
@@ -135,32 +133,17 @@ function SiteHeader() {
 }
 
 function SiteFooter() {
-  const { t, dir, s } = useSite();
+  const { dir, s } = useSite();
   return (
     <footer className="bg-primary text-on-dark" dir={dir}>
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <Logo size="h-8 w-8" icon="h-4 w-4" />
-            <span className="text-[15px] font-extrabold tracking-[0.04em]">{t.appName}</span>
-          </div>
+          <Logo variant="full" tone="light" height={64} />
           <p className="mt-3 text-[13px] leading-relaxed text-on-dark/80">{s.footer.tagline}</p>
         </div>
         <div>
           <h2 className="text-[13px] font-bold">{s.footer.sourcesTitle}</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-on-dark/80">{s.footer.sources}</p>
-          <p className="mt-3 text-[13px]">
-            {GITHUB_URL ? (
-              <a href={GITHUB_URL} className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4" rel="noreferrer" target="_blank">
-                <ExternalLink className="h-3.5 w-3.5" />
-                {s.footer.github}
-              </a>
-            ) : (
-              <span className="text-on-dark/70">
-                {s.footer.github}: {s.footer.githubTodo}
-              </span>
-            )}
-          </p>
         </div>
         <nav aria-label={s.nav.menu}>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[13px]">

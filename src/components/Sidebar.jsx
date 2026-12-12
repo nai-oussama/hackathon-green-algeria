@@ -44,13 +44,9 @@ export default function Sidebar({ t, lang, onLangChange, onPreset, activePresetI
       className="gos-scroll-dark flex shrink-0 flex-col gap-4 bg-primary px-3 pb-3 pt-4 text-on-dark lg:h-full lg:w-[232px] lg:gap-0 lg:overflow-y-auto"
       aria-label={t.appName}
     >
-      {/* Logo: primary + sun only */}
-      <Link to="/" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-secondary/60" aria-label={`${t.appName}, ${t.home}`}>
-        <Logo />
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-extrabold leading-tight tracking-[0.04em] text-on-dark">{t.appName}</span>
-          <span className="line-clamp-2 block text-[11px] font-medium leading-snug text-on-dark/70">{t.tagline}</span>
-        </span>
+      {/* Logo (light version for the dark sidebar) */}
+      <Link to="/" className="flex justify-center rounded-xl px-2 py-2 hover:bg-secondary/60" aria-label={`${t.appName}, ${t.home}`}>
+        <Logo variant="full" tone="light" height={72} label={`${t.appName}, ${t.home}`} />
       </Link>
 
       {/* Quick jump (demo presets) */}

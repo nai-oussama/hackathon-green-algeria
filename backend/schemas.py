@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
 Lang = Literal["en", "fr", "ar"]
 EcoZone = Literal["coastal_tell", "high_plateaus", "saharan_oasis", "deep_sahara"]
-ProjectType = Literal["SOLAR_FARM", "AGRIVOLTAICS", "WIND_FARM", "FOREST_SHIELD", "URBAN_ROOFTOP", "GREEN_DAM", "SOLAR_DESALINATION"]
+ProjectType = Literal["SOLAR_FARM", "AGRIVOLTAICS", "WIND_FARM", "URBAN_ROOFTOP", "GREEN_DAM", "SOLAR_DESALINATION"]
 Tone = Literal["info", "good", "warning", "alert"]
 
 # Algeria bounding box (with a small margin for border clicks).
@@ -86,31 +86,29 @@ class Satellite(BaseModel):
     evapotranspirationMm: float = Field(..., description="Total FAO-56 reference ET0 over the forecast window, mm")
     soilMoisture: float = Field(..., description="Mean volumetric soil moisture 0–7 cm, m³/m³")
     elevationM: Optional[float] = None
+    current: Optional[dict[str, Any]] = None
+    dust: Optional[dict[str, Any]] = None
     nasaClimatology: Optional[NasaClimatology] = None
 
 
 class ScoreDetails(BaseModel):
-    solarAnnualMj: float
+    solarAnnualMj: Optional[float] = None
     clearSkyMj: float
     clearnessIndex: float
-    solarStructural: int
+    solarStructural: Optional[int] = None
     thermalPenalty: float
+    dustAod: Optional[float] = None
+    dustPenalty: float
     blendedWind100mKmh: float
-    windCorridorBonus: float
     et0DailyMm: float
-    heatIndex: int
-    drynessIndex: int
-    fuelFactor: float
 
 
 class Scores(BaseModel):
     solar: int = Field(..., ge=0, le=100)
     wind: int = Field(..., ge=0, le=100)
     waterShield: int = Field(..., ge=0, le=100)
-    wildfireRisk: int = Field(..., ge=0, le=100)
     overallSustainability: int = Field(..., ge=0, le=100)
     water: int = Field(..., ge=0, le=100, description="Alias of waterShield (frontend)")
-    fire: int = Field(..., ge=0, le=100, description="Alias of wildfireRisk (frontend)")
     details: ScoreDetails
 
 
@@ -205,6 +203,8 @@ class Metrics(BaseModel):
     days: list[DayReading]
     source: Literal["live", "fallback"]
     fallbackFrom: Optional[str] = None
+    current: Optional[dict[str, Any]] = None
+    dustAod: Optional[float] = None
     fetchedAt: str
 
 
@@ -226,18 +226,27 @@ class RoadmapStep(BaseModel):
     text: str
 
 
-class SummarySource(BaseModel):
-    """Who wrote the plan summary. Scores are always computed by the deterministic formulas."""
+class PlanSource(BaseModel):
+    """Who chose the project and wrote the plan text. Scores are always computed by the formulas."""
     kind: Literal["llm", "rules"]
     provider: Optional[Literal["groq", "gemini"]] = None
     model: Optional[str] = None
+
+
+class Alternative(BaseModel):
+    type: ProjectType
+    title: str
+    reason: str
+    capacityMw: float
+    paybackYears: Optional[float] = None
 
 
 class LegacyPlan(BaseModel):
     type: ProjectType
     title: str
     rationale: str
-    summarySource: SummarySource
+    planSource: PlanSource
+    alternatives: list[Alternative] = []
     estimate: PlanEstimate
     context: list[ContextItem]
     roadmap: list[RoadmapStep]
@@ -277,7 +286,6 @@ class Comparison(BaseModel):
     solarWinner: Literal["A", "B", "tie"]
     windWinner: Literal["A", "B", "tie"]
     waterWinner: Literal["A", "B", "tie"]
-    saferSite: Literal["A", "B", "tie"]
     overallWinner: Literal["A", "B", "tie"]
     distanceKm: float
     recommendation: str
@@ -307,9 +315,47 @@ class PresetsResponse(BaseModel):
     presets: list[Preset]
 
 
+class ChatMessage(_Strict):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=1000)
+
+
+class ChatContext(_Strict):
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    place: Optional[str] = Field(None, max_length=120)
+    wilayaCode: Optional[str] = Field(None, max_length=2)
+    projectType: Optional[ProjectType] = None
+    projectTitle: Optional[str] = Field(None, max_length=200)
+    scores: Optional[dict[str, int]] = None
+
+
+class ChatRequest(_Strict):
+    lang: Lang = "en"
+    messages: list[ChatMessage] = Field(..., min_length=1, max_length=12)
+    context: ChatContext
+
+
+class Area(BaseModel):
+    lat: float
+    lon: float
+    radiusKm: float
+    name: str
+    wilayaCode: str
+    fit: int
+    scores: dict[str, int]
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    areas: list[Area]
+    source: Literal["llm", "rules"]
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
     service: str
     cache_size: int
     version: str
     llm_providers: list[str] = []
+    ai_usage: dict[str, int] = {}

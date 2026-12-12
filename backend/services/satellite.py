@@ -1,12 +1,14 @@
-"""Async satellite & geospatial ingestion with TTL caching and graceful degradation.
+"""Async live climate & geospatial ingestion with short TTL caching.
 
-Sources (fetched concurrently):
-  1. Open-Meteo forecast API   — primary live telemetry (3-day window)
-  2. NASA POWER climatology    — long-term solar / 50 m wind cross-check & fallback
-  3. OSM Nominatim             — reverse geocoding (rate-limit friendly, optional)
+Sources (fetched concurrently, all free and keyless):
+  1. Open-Meteo forecast API     — current conditions (15-min) + last 2 days + 3-day forecast (required)
+  2. Open-Meteo Air Quality API  — CAMS aerosol optical depth & dust (Saharan dust on PV), optional
+  3. NASA POWER climatology      — long-term solar / 50 m wind normals, optional
+  4. OSM Nominatim               — reverse geocoding (rate-limit friendly, optional)
 
-Whatever fails, :meth:`SatelliteService.get_climate` and :meth:`reverse_geocode` never raise:
-the worst case is an offline eco-zone climatology plus the offline 69-wilaya Haversine lookup.
+No stored or invented values are ever used as data: if Open-Meteo cannot be reached,
+:meth:`SatelliteService.get_climate` raises :class:`LiveDataUnavailable` and the API answers 503.
+The wilaya is always resolved (Nominatim, else the nearest wilaya seat by distance).
 """
 
 from __future__ import annotations
@@ -23,11 +25,12 @@ from typing import Any
 import httpx
 from cachetools import TTLCache
 
-from data.wilayas import ZONE_LABELS, Wilaya, match_wilaya_name, nearest_wilaya
+from data.wilayas import Wilaya, match_wilaya_name, nearest_wilaya
 
 log = logging.getLogger("mawred.satellite")
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 NASA_POWER_URL = "https://power.larc.nasa.gov/api/temporal/climatology/point"
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse"
 USER_AGENT = "MAWRED-ESI-Hackathon/1.0"
@@ -37,6 +40,10 @@ NASA_TIMEOUT_S = 3.0
 NOMINATIM_TIMEOUT_S = 2.5
 NOMINATIM_MIN_INTERVAL_S = 1.0  # Nominatim usage policy: max 1 request / second
 FORECAST_DAYS = 3
+PAST_DAYS = 2  # recent observed days (model analysis) included in the window
+WINDOW_DAYS = PAST_DAYS + FORECAST_DAYS
+CLIMATE_TTL_S = int(os.getenv("CLIMATE_CACHE_TTL_S", "600"))  # live data is re-read every 10 minutes
+CURRENT_FIELDS = "temperature_2m,relative_humidity_2m,wind_speed_100m,wind_gusts_10m,shortwave_radiation,cloud_cover,precipitation,soil_moisture_0_to_1cm"
 
 MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
 KWH_TO_MJ = 3.6
@@ -44,17 +51,10 @@ MS_TO_KMH = 3.6
 # Power-law wind shear 50 m -> 100 m (Hellmann exponent 1/7 for open desert / steppe terrain).
 SHEAR_50_TO_100 = (100 / 50) ** (1 / 7)
 
-# Offline 3-day climatology per eco-zone, used only if every live source fails.
-ZONE_CLIMATOLOGY: dict[str, dict[str, float]] = {
-    "coastal_tell": {"tempMaxC": 19.5, "tempMinC": 9.0, "solarRadiationMj": 13.5, "windSpeed100mKmh": 18.0, "humidityPct": 72.0,
-                     "precipitationMm": 6.0, "evapotranspirationMm": 5.4, "soilMoisture": 0.27},
-    "high_plateaus": {"tempMaxC": 16.5, "tempMinC": 3.0, "solarRadiationMj": 15.5, "windSpeed100mKmh": 22.0, "humidityPct": 58.0,
-                      "precipitationMm": 2.5, "evapotranspirationMm": 6.6, "soilMoisture": 0.16},
-    "saharan_oasis": {"tempMaxC": 22.5, "tempMinC": 7.5, "solarRadiationMj": 17.5, "windSpeed100mKmh": 20.0, "humidityPct": 38.0,
-                      "precipitationMm": 0.4, "evapotranspirationMm": 9.0, "soilMoisture": 0.07},
-    "deep_sahara": {"tempMaxC": 26.0, "tempMinC": 10.0, "solarRadiationMj": 20.0, "windSpeed100mKmh": 24.0, "humidityPct": 22.0,
-                    "precipitationMm": 0.0, "evapotranspirationMm": 12.0, "soilMoisture": 0.03},
-}
+
+
+class LiveDataUnavailable(Exception):
+    """Raised when live climate data cannot be fetched (no internet or provider down)."""
 
 
 def _finite(values: Any) -> list[float]:
@@ -88,7 +88,7 @@ def cache_key(lat: float, lon: float) -> tuple[float, float]:
 class SatelliteService:
     def __init__(self) -> None:
         self._client: httpx.AsyncClient | None = None
-        self.climate_cache: TTLCache = TTLCache(maxsize=500, ttl=1800)
+        self.climate_cache: TTLCache = TTLCache(maxsize=500, ttl=CLIMATE_TTL_S)
         self.geo_cache: TTLCache = TTLCache(maxsize=1500, ttl=1800)
         self._nominatim_lock = asyncio.Lock()
         self._nominatim_last = 0.0
@@ -125,13 +125,32 @@ class SatelliteService:
             "longitude": f"{lon:.4f}",
             "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,shortwave_radiation_sum,et0_fao_evapotranspiration",
             "hourly": "wind_speed_100m,relative_humidity_2m,soil_moisture_0_to_7cm",
+            "current": CURRENT_FIELDS,
             "wind_speed_unit": "kmh",
             "timezone": "Africa/Algiers",
+            "past_days": PAST_DAYS,
             "forecast_days": FORECAST_DAYS,
         }
         resp = await self.client.get(OPEN_METEO_URL, params=params, timeout=OPEN_METEO_TIMEOUT_S)
         resp.raise_for_status()
-        data = resp.json()
+        return self._parse_open_meteo(resp.json())
+
+    @staticmethod
+    def _open_meteo_params(lats: str, lons: str) -> dict[str, Any]:
+        return {
+            "latitude": lats,
+            "longitude": lons,
+            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,shortwave_radiation_sum,et0_fao_evapotranspiration",
+            "hourly": "wind_speed_100m,relative_humidity_2m,soil_moisture_0_to_7cm",
+            "current": CURRENT_FIELDS,
+            "wind_speed_unit": "kmh",
+            "timezone": "Africa/Algiers",
+            "past_days": PAST_DAYS,
+            "forecast_days": FORECAST_DAYS,
+        }
+
+    @staticmethod
+    def _parse_open_meteo(data: dict[str, Any]) -> dict[str, Any]:
         daily, hourly = data.get("daily") or {}, data.get("hourly") or {}
 
         t_max = _finite(daily.get("temperature_2m_max"))
@@ -141,6 +160,23 @@ class SatelliteService:
         humidity = _mean(hourly.get("relative_humidity_2m"))
         if not t_max or radiation is None or not wind or humidity is None:
             raise ValueError("Open-Meteo returned incomplete arrays")
+        cur = data.get("current") or {}
+
+        def num(key: str) -> float | None:
+            v = cur.get(key)
+            return float(v) if isinstance(v, (int, float)) else None
+
+        current = {
+            "time": cur.get("time"),
+            "temperatureC": num("temperature_2m"),
+            "humidityPct": num("relative_humidity_2m"),
+            "windSpeed100mKmh": num("wind_speed_100m"),
+            "windGusts10mKmh": num("wind_gusts_10m"),
+            "radiationWm2": num("shortwave_radiation"),
+            "cloudCoverPct": num("cloud_cover"),
+            "precipitationMm": num("precipitation"),
+            "soilMoisture": num("soil_moisture_0_to_1cm"),
+        }
 
         return {
             "tempMaxC": max(t_max),
@@ -163,6 +199,33 @@ class SatelliteService:
                 for i, d in enumerate(daily.get("time") or [])
             ],
             "elevationM": data.get("elevation"),
+            "current": current,
+        }
+
+    async def _fetch_air_quality(self, lat: float, lon: float) -> dict[str, Any]:
+        """CAMS aerosol optical depth & dust (Saharan dust lowers PV output and soils panels)."""
+        params = {
+            "latitude": f"{lat:.4f}",
+            "longitude": f"{lon:.4f}",
+            "current": "aerosol_optical_depth,dust",
+            "hourly": "aerosol_optical_depth,dust",
+            "timezone": "Africa/Algiers",
+            "past_days": PAST_DAYS,
+            "forecast_days": FORECAST_DAYS,
+        }
+        resp = await self.client.get(AIR_QUALITY_URL, params=params, timeout=OPEN_METEO_TIMEOUT_S)
+        resp.raise_for_status()
+        data = resp.json()
+        hourly, cur = data.get("hourly") or {}, data.get("current") or {}
+        aod_mean = _mean(hourly.get("aerosol_optical_depth"))
+        if aod_mean is None:
+            raise ValueError("Air-quality API returned no aerosol data")
+        now = cur.get("aerosol_optical_depth")
+        dust = cur.get("dust")
+        return {
+            "aodMean": aod_mean,
+            "aodNow": float(now) if isinstance(now, (int, float)) else None,
+            "dustNowUgM3": float(dust) if isinstance(dust, (int, float)) else None,
         }
 
     async def _fetch_nasa_power(self, lat: float, lon: float) -> dict[str, Any]:
@@ -192,80 +255,93 @@ class SatelliteService:
         }
 
     # ---------------------------------------------------------------- climate
-    async def get_climate(self, lat: float, lon: float, zone: str) -> tuple[dict[str, Any], bool]:
-        """Return ``(satellite_payload, cache_hit)``. Never raises."""
+    async def get_climate(self, lat: float, lon: float) -> tuple[dict[str, Any], bool]:
+        """Return ``(satellite_payload, cache_hit)`` from live sources only.
+
+        Raises :class:`LiveDataUnavailable` when Open-Meteo (the required source) fails.
+        NASA POWER and the air-quality API are optional extras.
+        """
         key = cache_key(lat, lon)
         cached = self.climate_cache.get(key)
         if cached is not None:
             return cached, True
 
-        om, nasa = await asyncio.gather(
-            self._fetch_open_meteo(lat, lon), self._fetch_nasa_power(lat, lon), return_exceptions=True
+        om, nasa, air = await asyncio.gather(
+            self._fetch_open_meteo(lat, lon), self._fetch_nasa_power(lat, lon), self._fetch_air_quality(lat, lon),
+            return_exceptions=True,
         )
         if isinstance(om, BaseException):
-            log.warning("Open-Meteo failed for %s: %r", key, om)
-            om = None
+            log.warning("Open-Meteo failed for %s: %s", key, type(om).__name__)
+            raise LiveDataUnavailable("Live climate data is unavailable") from om
         if isinstance(nasa, BaseException):
-            log.warning("NASA POWER failed for %s: %r", key, nasa)
+            log.warning("NASA POWER failed for %s: %s", key, type(nasa).__name__)
             nasa = None
+        if isinstance(air, BaseException):
+            log.warning("Air-quality API failed for %s: %s", key, type(air).__name__)
+            air = None
 
-        payload = self._merge(om, nasa, zone)
-        # Only cache results that contain live data, so a transient outage is retried on the next click.
-        if om is not None or nasa is not None:
-            self.climate_cache[key] = payload
+        payload = self._merge(om, nasa, air)
+        self.climate_cache[key] = payload
         return payload, False
 
+    async def get_climate_many(self, points: list[tuple[float, float]]) -> list[dict[str, Any] | None]:
+        """Live readings for many points in ONE Open-Meteo request (used to find similar areas).
+
+        Long-term climatology and dust are not fetched here, so these scores use the live-only weighting.
+        Raises :class:`LiveDataUnavailable` when Open-Meteo cannot be reached.
+        """
+        key = ("many", tuple((round(a, 2), round(b, 2)) for a, b in points))
+        cached = self.climate_cache.get(key)
+        if cached is not None:
+            return cached
+        params = self._open_meteo_params(",".join(f"{a:.4f}" for a, _ in points), ",".join(f"{b:.4f}" for _, b in points))
+        try:
+            resp = await self.client.get(OPEN_METEO_URL, params=params, timeout=OPEN_METEO_TIMEOUT_S * 2)
+            resp.raise_for_status()
+            data = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Open-Meteo batch failed: %s", type(exc).__name__)
+            raise LiveDataUnavailable("Live climate data is unavailable") from exc
+        items = data if isinstance(data, list) else [data]
+        result: list[dict[str, Any] | None] = []
+        for item in items:
+            try:
+                result.append(self._merge(self._parse_open_meteo(item), None, None))
+            except (ValueError, LiveDataUnavailable):
+                result.append(None)
+        self.climate_cache[key] = result
+        return result
+
     @staticmethod
-    def _merge(om: dict[str, Any] | None, nasa: dict[str, Any] | None, zone: str) -> dict[str, Any]:
-        base = ZONE_CLIMATOLOGY.get(zone, ZONE_CLIMATOLOGY["saharan_oasis"])
-        sources: list[str] = []
-
-        if om is not None:
-            sources.append("Open-Meteo")
-            reading = dict(om)
-            if reading.get("tempMinC") is None:
-                reading["tempMinC"] = base["tempMinC"]
-            if reading.get("soilMoisture") is None:
-                reading["soilMoisture"] = base["soilMoisture"]
-        else:
-            reading = {k: v for k, v in base.items()}
-            reading.update({"tempMaxMeanC": base["tempMaxC"] - 1.5, "windPeak100mKmh": base["windSpeed100mKmh"] * 1.8, "days": [], "elevationM": None})
-            if nasa is not None:
-                # Climatology fallback: use NASA's current-month normals for the energy variables.
-                reading["solarRadiationMj"] = nasa["solarMonthMj"]
-                reading["windSpeed100mKmh"] = nasa["wind100mMonthKmh"]
-                reading["windPeak100mKmh"] = nasa["wind100mMonthKmh"] * 1.8
-
-        if nasa is not None:
-            sources.append("NASA POWER")
-
-        if om is not None and nasa is not None:
-            source = "Open-Meteo + NASA POWER Live"
-        elif om is not None:
-            source = "Open-Meteo Live"
-        elif nasa is not None:
-            source = "NASA POWER Climatology (Open-Meteo unavailable)"
-        else:
-            source = f"MAWRED offline climatology ({ZONE_LABELS[zone]['en']})"
-
+    def _merge(om: dict[str, Any], nasa: dict[str, Any] | None, air: dict[str, Any] | None) -> dict[str, Any]:
+        cur = om.get("current") or {}
+        sources = ["Open-Meteo"] + (["NASA POWER"] if nasa else []) + (["CAMS air quality"] if air else [])
+        soil = om.get("soilMoisture")
+        if soil is None:
+            soil = cur.get("soilMoisture")
+        if soil is None:
+            raise LiveDataUnavailable("Open-Meteo returned no soil moisture")
+        t_min = om.get("tempMinC")
         return {
-            "source": source,
+            "source": " + ".join(sources) + " (live)",
             "timestamp": _now_iso(),
-            "liveTelemetry": om is not None,
-            "dataSources": sources or ["MAWRED offline climatology"],
-            "forecastDays": FORECAST_DAYS,
-            "tempMaxC": _round(reading["tempMaxC"]),
-            "tempMaxMeanC": _round(reading["tempMaxMeanC"]),
-            "tempMinC": _round(reading["tempMinC"]),
-            "solarRadiationMj": _round(reading["solarRadiationMj"], 2),
-            "windSpeed100mKmh": _round(reading["windSpeed100mKmh"]),
-            "windPeak100mKmh": _round(reading["windPeak100mKmh"]),
-            "humidityPct": _round(reading["humidityPct"]),
-            "precipitationMm": _round(reading["precipitationMm"], 2),
-            "evapotranspirationMm": _round(reading["evapotranspirationMm"], 2),
-            "soilMoisture": _round(reading["soilMoisture"], 3),
-            "elevationM": reading.get("elevationM"),
-            "days": reading.get("days", []),
+            "liveTelemetry": True,
+            "dataSources": sources,
+            "forecastDays": WINDOW_DAYS,
+            "tempMaxC": _round(om["tempMaxC"]),
+            "tempMaxMeanC": _round(om["tempMaxMeanC"]),
+            "tempMinC": _round(t_min if t_min is not None else om["tempMaxMeanC"]),
+            "solarRadiationMj": _round(om["solarRadiationMj"], 2),
+            "windSpeed100mKmh": _round(om["windSpeed100mKmh"]),
+            "windPeak100mKmh": _round(om["windPeak100mKmh"]),
+            "humidityPct": _round(om["humidityPct"]),
+            "precipitationMm": _round(om["precipitationMm"], 2),
+            "evapotranspirationMm": _round(om["evapotranspirationMm"], 2),
+            "soilMoisture": _round(soil, 3),
+            "elevationM": om.get("elevationM"),
+            "days": om.get("days", []),
+            "current": cur,
+            "dust": air,
             "nasaClimatology": nasa,
         }
 

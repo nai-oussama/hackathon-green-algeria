@@ -17,8 +17,7 @@ TECH_LABELS: dict[str, dict[str, str]] = {
     "SOLAR_FARM": {"en": "Utility-scale solar PV (single-axis trackers)", "fr": "Centrale PV au sol (trackers mono-axe)", "ar": "محطة طاقة شمسية كهروضوئية كبرى (متتبعات أحادية المحور)"},
     "AGRIVOLTAICS": {"en": "Agrivoltaics (elevated PV + drip-irrigated crops)", "fr": "Agrivoltaïsme (PV surélevé + cultures en goutte-à-goutte)", "ar": "الزراعة الكهروضوئية (ألواح مرتفعة + ري بالتقطير)"},
     "WIND_FARM": {"en": "Onshore wind farm (4 MW class turbines)", "fr": "Parc éolien terrestre (turbines classe 4 MW)", "ar": "مزرعة رياح برية (توربينات من فئة 4 ميغاواط)"},
-    "FOREST_SHIELD": {"en": "Forest shield: solar early-warning + reforestation", "fr": "Bouclier forestier : alerte précoce solaire + reboisement", "ar": "الدرع الغابي: إنذار مبكر بالطاقة الشمسية + إعادة التشجير"},
-    "URBAN_ROOFTOP": {"en": "Urban rooftop PV + smart water metering", "fr": "PV en toiture urbaine + compteurs d'eau intelligents", "ar": "ألواح شمسية على الأسطح الحضرية + عدادات مياه ذكية"},
+    "URBAN_ROOFTOP": {"en": "Urban solar: rooftops and car-park canopies", "fr": "Solaire urbain : toitures et ombrières de parkings", "ar": "الطاقة الشمسية الحضرية: الأسطح ومظلات مواقف السيارات"},
     "GREEN_DAM": {"en": "Barrage Vert restoration with solar pumping", "fr": "Restauration du Barrage Vert avec pompage solaire", "ar": "إعادة تأهيل السد الأخضر بالضخ الشمسي"},
     "SOLAR_DESALINATION": {"en": "Solar-powered seawater desalination (SWRO)", "fr": "Dessalement d'eau de mer alimenté au solaire (OI)", "ar": "تحلية مياه البحر بالطاقة الشمسية (تناضح عكسي)"},
 }
@@ -41,7 +40,7 @@ PRIORITY_LEVELS: dict[str, dict[str, str]] = {
 # ---------------------------------------------------------------------------
 # Action-plan templates per recommended project type
 # Placeholders: {place} {wilaya} {radiation} {wind} {solar} {windScore} {water}
-#               {fire} {capacity} {gas} {year} {homes}
+#               {capacity} {gas} {year} {homes}
 # ---------------------------------------------------------------------------
 PLANS: dict[str, dict[str, dict[str, Any]]] = {
     "SOLAR_FARM": {
@@ -158,79 +157,41 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             ],
         },
     },
-    "FOREST_SHIELD": {
-        "en": {
-            "title": "Forest shield & wildfire early warning for {wilaya}",
-            "summary": "{place} lies in the northern forest belt (cork oak, Aleppo pine) where summer heat and sirocco winds drive Algeria's deadliest wildfires. Current wildfire & heat risk is {fire}/100. Priority: a solar-powered AI watchtower network linked to Protection Civile, firebreaks and reforestation with fire-resistant native species.",
-            "agency": "Protection Civile & Direction Générale des Forêts (DGF)",
-            "theme": "Wildfire prevention & forest restoration",
-            "steps": [
-                ("AI watchtower network", "Deploy solar-powered thermal/optical cameras with AI smoke detection on ridgelines, streaming alerts to Protection Civile wilaya control rooms in under 3 minutes."),
-                ("Firebreaks & water points", "Open and maintain firebreaks with DGF, pre-position solar-pumped water reservoirs for helicopters and fire trucks."),
-                ("Rapid response & community", "Train village volunteer brigades, run drone patrols from June to September and pre-deploy Protection Civile rapid-response columns on red-alert days."),
-                ("Fire-resilient reforestation", "Replant burned slopes with cork oak, carob and Atlas cedar mosaics by {year}, with carbon-credit monitoring."),
-            ],
-        },
-        "fr": {
-            "title": "Bouclier forestier et alerte précoce aux incendies pour {wilaya}",
-            "summary": "{place} se situe dans la ceinture forestière du Nord (chêne-liège, pin d'Alep), où la chaleur estivale et le sirocco provoquent les incendies les plus meurtriers d'Algérie. Le risque actuel incendie & chaleur est de {fire}/100. Priorité : un réseau de tours de guet IA à énergie solaire relié à la Protection Civile, des pare-feux et un reboisement en essences locales résistantes au feu.",
-            "agency": "Protection Civile & Direction Générale des Forêts (DGF)",
-            "theme": "Prévention des incendies et restauration forestière",
-            "steps": [
-                ("Réseau de tours de guet IA", "Déployer des caméras thermiques/optiques solaires avec détection de fumée par IA sur les crêtes, transmettant les alertes aux salles opérationnelles de la Protection Civile en moins de 3 minutes."),
-                ("Pare-feux et points d'eau", "Ouvrir et entretenir des tranchées pare-feu avec la DGF, prépositionner des réservoirs d'eau à pompage solaire pour hélicoptères et camions."),
-                ("Intervention rapide et population", "Former des brigades villageoises de volontaires, organiser des patrouilles de drones de juin à septembre et prépositionner les colonnes mobiles de la Protection Civile les jours d'alerte rouge."),
-                ("Reboisement résilient au feu", "Replanter les versants brûlés en mosaïques de chêne-liège, caroubier et cèdre de l'Atlas d'ici {year}, avec suivi des crédits carbone."),
-            ],
-        },
-        "ar": {
-            "title": "الدرع الغابي والإنذار المبكر بالحرائق في ولاية {wilaya}",
-            "summary": "تقع منطقة {place} ضمن الحزام الغابي الشمالي (البلوط الفليني والصنوبر الحلبي)، حيث تتسبب حرارة الصيف ورياح السيروكو في أخطر حرائق الغابات في الجزائر. يبلغ مؤشر خطر الحرائق والحرارة حاليًا {fire}/100. الأولوية: شبكة أبراج مراقبة ذكية تعمل بالطاقة الشمسية مرتبطة بالحماية المدنية، وخنادق واقية من النيران، وإعادة تشجير بأنواع محلية مقاومة للحرائق.",
-            "agency": "المديرية العامة للحماية المدنية والمديرية العامة للغابات (DGF)",
-            "theme": "الوقاية من حرائق الغابات واستعادة الغطاء الغابي",
-            "steps": [
-                ("شبكة أبراج مراقبة ذكية", "نشر كاميرات حرارية وبصرية تعمل بالطاقة الشمسية مزودة بكشف الدخان بالذكاء الاصطناعي على قمم المرتفعات، ترسل الإنذارات إلى غرف العمليات الولائية للحماية المدنية في أقل من 3 دقائق."),
-                ("خنادق النار ونقاط المياه", "فتح وصيانة خنادق واقية من النيران بالتنسيق مع المديرية العامة للغابات، وتجهيز خزانات مياه بالضخ الشمسي مسبقًا للمروحيات وشاحنات الإطفاء."),
-                ("التدخل السريع وإشراك السكان", "تكوين فرق تطوعية في القرى، وتسيير دوريات بالطائرات المسيّرة من جوان إلى سبتمبر، والنشر المسبق للأرتال المتنقلة للحماية المدنية في أيام الإنذار الأحمر."),
-                ("تشجير مقاوم للحرائق", "إعادة تشجير المنحدرات المحروقة بفسيفساء من البلوط الفليني والخروب وأرز الأطلس في أفق {year}، مع متابعة أرصدة الكربون."),
-            ],
-        },
-    },
     "URBAN_ROOFTOP": {
         "en": {
-            "title": "Urban rooftop solar & smart water for {wilaya}",
-            "summary": "{place} is a dense metropolitan area with little free land. Rooftop PV on schools, hospitals and administrations plus smart water metering delivers the fastest payback: {capacity} MW of rooftops can supply about {homes} households and cut peak summer load on the Sonelgaz grid.",
+            "title": "Solar canopies and rooftops for {wilaya}'s public buildings",
+            "summary": "{place} is a dense urban area with little free land, so the sun is harvested where people already are: on the roofs of schools, hospitals and administrations, and on shade canopies over public car parks. {capacity} MW can supply about {homes} households and relieve the summer peak on the Sonelgaz grid.",
             "agency": "APC & wilaya, Sonelgaz Distribution and APRUE",
-            "theme": "Urban energy efficiency",
+            "theme": "Urban solar",
             "steps": [
-                ("Rooftop & meter audit", "Map every public roof with LiDAR/drone imagery and audit water losses with ADE district metering."),
-                ("Public buildings first", "Install rooftop PV with net metering on schools, hospitals and APC buildings, plus smart water meters on public sites."),
-                ("Residential green credit", "Open a green-credit window with public banks for households and AADL housing estates, with APRUE efficiency labels."),
-                ("Smart-city integration", "Integrate rooftops, EV charging and leak detection into a wilaya energy dashboard by {year}."),
+                ("Roof and car-park survey", "Map public roofs and car parks with drone imagery and check structures and grid connection points."),
+                ("Public buildings first", "Install rooftop PV with net metering on schools, hospitals and APC buildings."),
+                ("Car-park shade canopies", "Build solar canopies over public car parks: shade in summer, power for public lighting and EV charging."),
+                ("Neighbourhood scale-up", "Extend to AADL housing estates and covered markets through green credit with public banks by {year}."),
             ],
         },
         "fr": {
-            "title": "Solaire en toiture et gestion intelligente de l'eau pour {wilaya}",
-            "summary": "{place} est une zone métropolitaine dense avec peu de foncier libre. Le PV en toiture des écoles, hôpitaux et administrations, couplé à des compteurs d'eau intelligents, offre le retour sur investissement le plus rapide : {capacity} MW de toitures alimenteraient environ {homes} foyers et réduiraient la pointe estivale sur le réseau Sonelgaz.",
+            "title": "Ombrières et toitures solaires pour les bâtiments publics de {wilaya}",
+            "summary": "{place} est une zone urbaine dense avec peu de foncier libre : le soleil est donc capté là où se trouvent déjà les habitants, sur les toits des écoles, hôpitaux et administrations, et sur des ombrières au-dessus des parkings publics. {capacity} MW peuvent alimenter environ {homes} foyers et soulager la pointe estivale du réseau Sonelgaz.",
             "agency": "APC et wilaya, Sonelgaz Distribution et APRUE",
-            "theme": "Efficacité énergétique urbaine",
+            "theme": "Solaire urbain",
             "steps": [
-                ("Audit des toitures et compteurs", "Cartographier toutes les toitures publiques par LiDAR/drone et auditer les pertes d'eau avec la sectorisation de l'ADE."),
-                ("Bâtiments publics d'abord", "Installer du PV en toiture avec comptage net sur les écoles, hôpitaux et sièges d'APC, ainsi que des compteurs d'eau intelligents."),
-                ("Crédit vert résidentiel", "Ouvrir un guichet de crédit vert avec les banques publiques pour les ménages et les cités AADL, avec les labels d'efficacité de l'APRUE."),
-                ("Intégration ville intelligente", "Intégrer toitures, recharge de véhicules électriques et détection de fuites dans un tableau de bord énergétique de wilaya d'ici {year}."),
+                ("Relevé des toitures et parkings", "Cartographier les toitures et parkings publics par drone et vérifier les structures et points de raccordement."),
+                ("Bâtiments publics d'abord", "Installer du PV en toiture avec comptage net sur les écoles, hôpitaux et sièges d'APC."),
+                ("Ombrières de parkings", "Construire des ombrières solaires sur les parkings publics : ombre en été, électricité pour l'éclairage public et la recharge des véhicules électriques."),
+                ("Extension aux quartiers", "Étendre aux cités AADL et aux marchés couverts grâce au crédit vert des banques publiques d'ici {year}."),
             ],
         },
         "ar": {
-            "title": "ألواح شمسية على الأسطح وإدارة ذكية للمياه في ولاية {wilaya}",
-            "summary": "تُعد منطقة {place} منطقة حضرية كثيفة قليلة العقار الشاغر. يحقق تركيب الألواح الشمسية على أسطح المدارس والمستشفيات والإدارات مع عدادات المياه الذكية أسرع عائد على الاستثمار: يمكن لـ {capacity} ميغاواط من الأسطح تزويد نحو {homes} أسرة وتخفيف ذروة الحمل الصيفية على شبكة سونلغاز.",
+            "title": "مظلات وأسطح شمسية للمباني العمومية في ولاية {wilaya}",
+            "summary": "تُعد {place} منطقة حضرية كثيفة قليلة العقار الشاغر، لذلك تُستغل الشمس حيث يوجد الناس أصلًا: على أسطح المدارس والمستشفيات والإدارات، وعلى مظلات فوق مواقف السيارات العمومية. يمكن لـ {capacity} ميغاواط تزويد نحو {homes} أسرة وتخفيف ذروة الصيف على شبكة سونلغاز.",
             "agency": "المجلس الشعبي البلدي والولاية، سونلغاز للتوزيع والوكالة الوطنية لترقية وترشيد استعمال الطاقة (APRUE)",
-            "theme": "النجاعة الطاقوية الحضرية",
+            "theme": "الطاقة الشمسية الحضرية",
             "steps": [
-                ("جرد الأسطح والعدادات", "مسح جميع الأسطح العمومية بتقنية LiDAR والطائرات المسيّرة، وتدقيق تسربات المياه عبر التقطيع القطاعي للجزائرية للمياه (ADE)."),
-                ("المباني العمومية أولًا", "تركيب ألواح شمسية بنظام القياس الصافي على المدارس والمستشفيات ومقرات البلديات، مع عدادات مياه ذكية في المواقع العمومية."),
-                ("قرض أخضر للسكن", "فتح شباك للقرض الأخضر مع البنوك العمومية لفائدة الأسر وأحياء عدل، مع اعتماد علامات النجاعة الطاقوية للوكالة APRUE."),
-                ("الإدماج في المدينة الذكية", "إدماج الأسطح الشمسية وشحن السيارات الكهربائية وكشف التسربات في لوحة قيادة طاقوية ولائية في أفق {year}."),
+                ("مسح الأسطح ومواقف السيارات", "مسح الأسطح ومواقف السيارات العمومية بالطائرات المسيّرة والتحقق من الهياكل ونقاط الربط بالشبكة."),
+                ("المباني العمومية أولًا", "تركيب ألواح شمسية بنظام القياس الصافي على المدارس والمستشفيات ومقرات البلديات."),
+                ("مظلات شمسية لمواقف السيارات", "إنجاز مظلات شمسية فوق مواقف السيارات العمومية: ظل في الصيف وكهرباء للإنارة العمومية وشحن السيارات الكهربائية."),
+                ("التوسيع إلى الأحياء", "التوسيع إلى أحياء عدل والأسواق المغطاة عبر القرض الأخضر مع البنوك العمومية في أفق {year}."),
             ],
         },
     },
@@ -336,21 +297,6 @@ CONTEXT: dict[str, dict[str, str]] = {
         "fr": "Dans la ceinture du Barrage Vert : éligible au financement national de reboisement de la DGF.",
         "ar": "داخل حزام السد الأخضر: مؤهل للاستفادة من التمويل الوطني لإعادة التشجير لدى المديرية العامة للغابات.",
     },
-    "fire_alert": {
-        "en": "Protection Civile ALERT: high wildfire & heat risk ({fire}/100). Activate AI watchtowers and pre-position rapid-response columns.",
-        "fr": "ALERTE Protection Civile : risque élevé d'incendie et de chaleur ({fire}/100). Activer les tours de guet IA et prépositionner les colonnes d'intervention.",
-        "ar": "إنذار الحماية المدنية: خطر مرتفع للحرائق والحرارة ({fire}/100). تفعيل أبراج المراقبة الذكية والنشر المسبق لأرتال التدخل السريع.",
-    },
-    "fire_watch": {
-        "en": "Protection Civile watch: moderate fire risk ({fire}/100). Keep vegetation cleared around assets.",
-        "fr": "Vigilance Protection Civile : risque d'incendie modéré ({fire}/100). Débroussailler autour des installations.",
-        "ar": "يقظة الحماية المدنية: خطر حرائق متوسط ({fire}/100). يجب تنظيف الغطاء النباتي حول المنشآت.",
-    },
-    "fire_low": {
-        "en": "Wildfire risk currently low ({fire}/100). Re-assess before the June–September season.",
-        "fr": "Risque d'incendie actuellement faible ({fire}/100). Réévaluer avant la saison de juin à septembre.",
-        "ar": "خطر الحرائق منخفض حاليًا ({fire}/100). تجب إعادة التقييم قبل موسم جوان–سبتمبر.",
-    },
     "water_stress": {
         "en": "ANRH water stress (shield {water}/100): favour dry panel cleaning, drip irrigation and metered withdrawals.",
         "fr": "Stress hydrique ANRH (bouclier {water}/100) : privilégier le nettoyage à sec, le goutte-à-goutte et les prélèvements comptés.",
@@ -442,6 +388,27 @@ COMPARE: dict[str, dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
+# Chat assistant (rule-based replies when no AI answers)
+# ---------------------------------------------------------------------------
+CHAT: dict[str, dict[str, str]] = {
+    "areas": {
+        "en": "Here are the places in Algeria where this project fits best right now, based on live data. They are circled on the map.",
+        "fr": "Voici les endroits d'Algérie où ce projet convient le mieux en ce moment, d'après les données en direct. Ils sont entourés sur la carte.",
+        "ar": "إليك الأماكن في الجزائر التي يلائمها هذا المشروع أكثر حاليًا، وفق البيانات المباشرة. وهي محددة بدوائر على الخريطة.",
+    },
+    "none": {
+        "en": "No other wilaya fits this project well right now.",
+        "fr": "Aucune autre wilaya ne convient bien à ce projet en ce moment.",
+        "ar": "لا توجد حاليًا ولاية أخرى تلائم هذا المشروع جيدًا.",
+    },
+    "unavailable": {
+        "en": "The assistant can't answer this right now. You can still ask where else this project could be done.",
+        "fr": "L'assistant ne peut pas répondre pour le moment. Vous pouvez toujours demander où ailleurs ce projet pourrait être réalisé.",
+        "ar": "لا يستطيع المساعد الإجابة حاليًا. يمكنك مع ذلك أن تسأل أين يمكن إنجاز هذا المشروع أيضًا.",
+    },
+}
+
+# ---------------------------------------------------------------------------
 # Presets
 # ---------------------------------------------------------------------------
 PRESETS: list[dict[str, Any]] = [
@@ -450,7 +417,7 @@ PRESETS: list[dict[str, Any]] = [
     {"id": "algiers", "wilayaCode": "16", "lat": 36.75, "lon": 3.05,
      "tag": {"en": "Coastal metropolis", "fr": "Métropole côtière", "ar": "حاضرة ساحلية"}},
     {"id": "tizi", "wilayaCode": "15", "lat": 36.71, "lon": 4.05,
-     "tag": {"en": "Forest / wildfire", "fr": "Forêt / incendies", "ar": "غابات / حرائق"}},
+     "tag": {"en": "Forest & mountains", "fr": "Forêt et montagne", "ar": "غابات وجبال"}},
     {"id": "ghardaia", "wilayaCode": "47", "lat": 32.49, "lon": 3.67,
      "tag": {"en": "M'zab oasis / water", "fr": "Oasis du M'zab / eau", "ar": "واحة ميزاب / مياه"}},
     {"id": "biskra", "wilayaCode": "07", "lat": 34.85, "lon": 5.73,
@@ -460,5 +427,5 @@ PRESETS: list[dict[str, Any]] = [
     {"id": "tindouf", "wilayaCode": "37", "lat": 27.67, "lon": -8.15,
      "tag": {"en": "Wind corridor / isolated grid", "fr": "Corridor éolien / réseau isolé", "ar": "رواق رياح / شبكة معزولة"}},
     {"id": "bejaia", "wilayaCode": "06", "lat": 36.75, "lon": 5.06,
-     "tag": {"en": "Forest shield / desalination", "fr": "Bouclier forestier / dessalement", "ar": "درع غابي / تحلية"}},
+     "tag": {"en": "Coast / desalination", "fr": "Côte / dessalement", "ar": "ساحل / تحلية"}},
 ]

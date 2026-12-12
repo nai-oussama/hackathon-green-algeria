@@ -1,6 +1,6 @@
 # MAWRED — FastAPI Geo-AI backend
 
-Live satellite/climate ingestion (Open-Meteo + NASA POWER), 69-wilaya geolocation, Geo-AI scoring,
+Live data only (Open-Meteo current conditions + 5-day window, CAMS dust, NASA POWER), 69-wilaya geolocation, scoring,
 DZD budget & gas-savings simulator, 2026–2035 projections and EN/FR/AR action plans.
 
 ## Run
@@ -9,7 +9,7 @@ DZD budget & gas-savings simulator, 2026–2035 projections and EN/FR/AR action 
 cd backend
 python -m venv venv
 ./venv/bin/pip install -r requirements.txt
-cp .env.example .env            # optional: GROQ_API_KEY (tried first) and/or GEMINI_API_KEY for AI-written summaries
+cp .env.example .env            # optional: GROQ_API_KEY (tried first) and/or GEMINI_API_KEY for AI-suggested plans
 ./venv/bin/uvicorn main:app --reload --port 8000
 ```
 
@@ -23,4 +23,21 @@ in `src/services/api.js` (falls back to the in-browser engine if the backend is 
 | GET | `/health` | Status and cache size |
 | POST | `/api/analyze` | `{lat, lon, budgetDzd, targetYear, lang}` → full analysis |
 | POST | `/api/compare` | `{pinA, pinB, budgetDzd, targetYear, lang}` → both analyses + winners |
+| POST | `/api/chat` | `{lang, messages, context}` → `{reply, areas, source}` (project assistant; `areas` are map circles) |
 | GET | `/api/presets?lang=en` | 8 demo sites with localized labels |
+
+## Live data and AI
+
+* Every analysis reads live data. If Open-Meteo cannot be reached, `/api/analyze` answers
+  **503** `{"error": "live_data_unavailable"}`; no stored values are ever substituted.
+* The AI (Groq, then Gemini) chooses the project and writes the plan from the live facts and the
+  simulated results of every project type. Without keys, or past the limits below, the rule-based plan is used.
+* Token limits: one call per new analysis, `LLM_MAX_OUTPUT_TOKENS`, a 6-hour cache,
+  `LLM_DAILY_TOKEN_LIMIT` and `LLM_CALLS_PER_MINUTE`. Current use is shown in `GET /health` (`ai_usage`).
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest            # all HTTP is mocked: no network, no keys needed
+```

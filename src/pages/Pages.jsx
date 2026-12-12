@@ -1,22 +1,20 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import {
   ArrowRight,
   Building2,
   Calculator,
   Droplets,
-  Flame,
   GraduationCap,
   Landmark,
-  Mail,
   MapPin,
   MousePointerClick,
   Satellite,
   Sun,
   Wind,
 } from "lucide-react";
-import { CONTACT_EMAIL, DEMO_SITES, appLink } from "../content/site";
+import { DEMO_SITES, appLink } from "../content/site";
 import { Card, Container, H2, PageHero, Table, mapHref, usePage, useSite } from "../components/site/Site";
+import Logo from "../components/Logo";
 
 /* ------------------------------------------------------------------ */
 /* Landing                                                             */
@@ -32,8 +30,9 @@ export function Landing() {
   return (
     <div dir={dir}>
       <section className="border-b border-track bg-surface">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:py-16">
+        <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:py-20">
           <div>
+            <Logo variant="full" tone="dark" height={96} className="mb-6" />
             <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-sun-text">{h.eyebrow}</p>
             <h1 className="mt-3 text-4xl font-extrabold leading-tight tracking-tight text-primary sm:text-5xl">{h.title}</h1>
             <p className="mt-5 text-[17px] leading-relaxed text-ink">{h.tagline}</p>
@@ -48,22 +47,9 @@ export function Landing() {
               </a>
             </div>
           </div>
-          <Link to={mapHref(lang)} className="block overflow-hidden rounded-xl border border-track" aria-label={h.launch}>
-            <img src="/preview-map.png" alt={h.previewAlt} width="1440" height="900" className="h-auto w-full" />
-          </Link>
         </div>
       </section>
 
-      <Container>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {h.numbers.map((n) => (
-            <li key={n.label} className="rounded-xl border border-track bg-surface p-4">
-              <p className="text-3xl font-extrabold text-primary">{n.value}</p>
-              <p className="mt-1 text-[13px] text-ink-muted">{n.label}</p>
-            </li>
-          ))}
-        </ul>
-      </Container>
 
       <section id="how" className="scroll-mt-20">
         <Container className="pt-2">
@@ -188,7 +174,6 @@ const SCORE_WEIGHTS = {
   solar: { icon: Sun, colorVar: "var(--color-sun)", weights: [55, 30, 15] },
   wind: { icon: Wind, colorVar: "var(--color-secondary)", weights: [100] },
   water: { icon: Droplets, colorVar: "var(--color-water)", weights: [30, 25, 25, 20] },
-  fire: { icon: Flame, colorVar: "var(--color-danger)", weights: [35, 25, 15, 15, 10] },
 };
 
 function WeightBar({ label, value, colorVar }) {
@@ -238,9 +223,8 @@ export function Methodology() {
         <Card className="mt-4">
           <p className="text-[15px] font-bold text-primary">{m.overall}</p>
           <div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden>
-            <span className="bg-sun" style={{ width: "45%" }} />
-            <span className="bg-water" style={{ width: "30%" }} />
-            <span className="bg-secondary" style={{ width: "25%" }} />
+            <span className="bg-sun" style={{ width: "60%" }} />
+            <span className="bg-water" style={{ width: "40%" }} />
           </div>
           <p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">{m.scaleTitle}</p>
           <div className="mt-2 flex flex-wrap gap-2 text-[12.5px] font-semibold">
@@ -248,7 +232,6 @@ export function Methodology() {
             <span className="rounded-md bg-sun px-2 py-1 text-on-sun">{m.scale[1]}</span>
             <span className="rounded-md bg-secondary px-2 py-1 text-on-dark">{m.scale[2]}</span>
           </div>
-          <p className="mt-3 text-[13px] text-ink-muted">{m.riskNote}</p>
         </Card>
         <Card className="mt-4">
           <h3 className="text-[15px] font-bold text-primary">{m.fallbackTitle}</h3>
@@ -317,7 +300,7 @@ export function UseCases() {
   const { lang, s } = useSite();
   usePage("useCases", "/use-cases");
   const u = s.useCases;
-  const icons = { adrar: Sun, tizi: Flame, biskra: Droplets };
+  const icons = { adrar: Sun, ghardaia: Droplets, biskra: Sun };
   return (
     <>
       <PageHero title={u.title} intro={u.intro} />
@@ -427,58 +410,6 @@ export function Faq() {
             </details>
           ))}
         </div>
-      </Container>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Contact (mailto:, nothing is sent to a server)                      */
-/* ------------------------------------------------------------------ */
-
-export function Contact() {
-  const { s } = useSite();
-  usePage("contact", "/contact");
-  const c = s.contact;
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-
-  const submit = (e) => {
-    e.preventDefault();
-    const body = `${form.message}\n\n— ${form.name}${form.email ? ` <${form.email}>` : ""}`;
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`;
-  };
-
-  const field = "mt-1.5 w-full rounded-xl border border-track bg-surface px-3 py-2.5 text-[14px] text-ink focus:border-secondary";
-  return (
-    <>
-      <PageHero title={c.title} intro={c.intro} />
-      <Container className="pb-14">
-        {!CONTACT_EMAIL && <p className="mb-5 rounded-xl border border-dashed border-sun bg-surface p-4 text-[14px] text-sun-text">{c.todo}</p>}
-        <form onSubmit={submit} className="grid max-w-2xl gap-4 rounded-xl border border-track bg-surface p-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-[13px] font-semibold text-ink">
-              {c.name}
-              <input required value={form.name} onChange={set("name")} className={field} autoComplete="name" />
-            </label>
-            <label className="text-[13px] font-semibold text-ink">
-              {c.email}
-              <input type="email" value={form.email} onChange={set("email")} className={field} autoComplete="email" dir="ltr" />
-            </label>
-          </div>
-          <label className="text-[13px] font-semibold text-ink">
-            {c.subject}
-            <input required value={form.subject} onChange={set("subject")} className={field} />
-          </label>
-          <label className="text-[13px] font-semibold text-ink">
-            {c.message}
-            <textarea required rows={6} value={form.message} onChange={set("message")} className={field} />
-          </label>
-          <button type="submit" className="inline-flex w-fit items-center gap-2 rounded-xl bg-secondary px-5 py-2.5 text-[14px] font-bold text-on-dark hover:bg-primary">
-            <Mail className="h-4 w-4" aria-hidden />
-            {c.send}
-          </button>
-        </form>
       </Container>
     </>
   );

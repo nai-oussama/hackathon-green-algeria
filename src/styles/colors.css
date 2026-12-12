@@ -14,6 +14,9 @@
   --color-bg: #F5F1E6;
   --color-surface: #FFFFFF;
   --color-track: #E6E0CF;
+  /* Logo leaf greens (measured from public/brand/logo-source.png) */
+  --color-leaf: #627B3B;
+  --color-leaf-light: #6E854E;
 
   --color-success: #384929;
   --color-warning: #D9A23B;

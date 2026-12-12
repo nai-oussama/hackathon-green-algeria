@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import "./index.css";
 import { LangProvider } from "./lib/lang";
 import { SiteLayout } from "./components/site/Site";
+import ConnectionGate from "./components/ConnectionGate";
 
 // The map app (Leaflet, data) and the public pages are loaded on demand.
 const App = lazy(() => import("./App.jsx"));
@@ -15,7 +16,6 @@ const DataSources = page("DataSources");
 const UseCases = page("UseCases");
 const ApiDocs = page("ApiDocs");
 const Faq = page("Faq");
-const Contact = page("Contact");
 const NotFound = page("NotFound");
 
 function Loading() {
@@ -29,6 +29,7 @@ function Loading() {
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <LangProvider>
+      <ConnectionGate>
       <BrowserRouter>
         <Suspense fallback={<Loading />}>
           <Routes>
@@ -41,12 +42,12 @@ createRoot(document.getElementById("root")).render(
               <Route path="use-cases" element={<UseCases />} />
               <Route path="api-docs" element={<ApiDocs />} />
               <Route path="faq" element={<Faq />} />
-              <Route path="contact" element={<Contact />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </Suspense>
       </BrowserRouter>
+      </ConnectionGate>
     </LangProvider>
   </StrictMode>
 );

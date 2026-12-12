@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import AlgeriaMap from "./components/AlgeriaMap";
 import DashboardPanel, { PrintReport } from "./components/DashboardPanel";
 import Sidebar from "./components/Sidebar";
+import ChatPanel from "./components/ChatPanel";
 import {
   DEFAULT_BUDGET_DZD,
   DEFAULT_TARGET_YEAR,
@@ -14,6 +15,10 @@ import {
 import { translations } from "./utils/translations";
 import { useLang } from "./lib/lang";
 import { usePageMeta } from "./lib/meta";
+import { OFFLINE_EVENT } from "./components/ConnectionGate";
+
+/** The open analysis is re-read from the live sources every 10 minutes (only while the tab is visible). */
+const REFRESH_MS = 10 * 60 * 1000;
 
 const EMPTY_SLOT = { pin: null, data: null, loading: false, error: null };
 
@@ -38,6 +43,9 @@ export default function App() {
   const [focus, setFocus] = useState(null);
   const [activePresetId, setActivePresetId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [panelWide, setPanelWide] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatAreas, setChatAreas] = useState([]);
 
   const t = translations[lang];
 
@@ -65,9 +73,9 @@ export default function App() {
   }, [toast]);
 
   const runAnalysis = useCallback(
-    async (slot, lat, lon) => {
+    async (slot, lat, lon, { quiet = false } = {}) => {
       const reqId = ++requestIds.current[slot];
-      updateSlot(slot, { pin: { lat, lon }, loading: true, error: null });
+      if (!quiet) updateSlot(slot, { pin: { lat, lon }, loading: true, error: null });
       try {
         const data = await analyzeLocation(lat, lon, {
           budgetDzd: budgetRef.current,
@@ -78,7 +86,10 @@ export default function App() {
         updateSlot(slot, { data, loading: false });
       } catch (err) {
         if (reqId !== requestIds.current[slot]) return;
-        updateSlot(slot, { loading: false, error: err?.message || "Unknown error" });
+        // No connection: the site-wide offline screen takes over. Otherwise a short "try again" message.
+        if (err?.name === "OfflineError") window.dispatchEvent(new Event(OFFLINE_EVENT));
+        if (quiet) return; // a failed background refresh keeps the last good analysis
+        updateSlot(slot, { loading: false, error: err?.name === "OfflineError" ? "offline" : "unavailable" });
       }
     },
     [updateSlot]
@@ -161,8 +172,30 @@ export default function App() {
   }, [lang, runAnalysis]);
 
   const dir = lang === "ar" ? "rtl" : "ltr";
+  // Once a place is selected, the details panel gets bigger and the map smaller (user can switch back).
+  const wide = panelWide && Boolean(sites.A.pin);
+
+  // A new analysed place starts a new conversation and clears the assistant's circles.
+  const pinKey = sites.A.pin ? `${sites.A.pin.lat},${sites.A.pin.lon}` : "";
+  useEffect(() => {
+    setChatOpen(false);
+    setChatAreas([]);
+  }, [pinKey]);
 
   usePageMeta({ title: `${t.appName} · ${t.panelTitle}`, description: t.tagline, lang, path: "/app" });
+
+  // Real time: quietly refresh the open analysis (A, and B in compare mode) from the live sources.
+  const compareRef = useRef(compareMode);
+  compareRef.current = compareMode;
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      const { A, B } = sitesRef.current;
+      if (A.pin && !A.loading) runAnalysis("A", A.pin.lat, A.pin.lon, { quiet: true });
+      if (compareRef.current && B.pin && !B.loading) runAnalysis("B", B.pin.lat, B.pin.lon, { quiet: true });
+    }, REFRESH_MS);
+    return () => clearInterval(id);
+  }, [runAnalysis]);
 
   // Shareable URLs: restore the analysis from ?lat&lon (A) and ?b_lat&b_lon (B, compare mode) once.
   const restoredRef = useRef(false);
@@ -233,7 +266,22 @@ export default function App() {
             layers={layers}
             onToggleLayer={toggleLayer}
             focus={focus}
+            areas={chatAreas}
+            onClearAreas={() => setChatAreas([])}
           />
+          {chatOpen && sites.A.data && (
+            <div className="absolute inset-x-3 bottom-3 top-20 z-[1150] sm:inset-x-auto sm:end-3.5 sm:w-[380px]" dir={dir}>
+              <ChatPanel
+                key={pinKey}
+                t={t}
+                lang={lang}
+                dir={dir}
+                site={sites.A.data}
+                onAreas={setChatAreas}
+                onClose={() => setChatOpen(false)}
+              />
+            </div>
+          )}
           {toast && (
             <div
               key={toast.id}
@@ -249,7 +297,9 @@ export default function App() {
 
         <aside
           dir={dir}
-          className="order-2 w-full border-t border-track bg-surface lg:h-full lg:w-[420px] lg:shrink-0 lg:border-e lg:border-t-0"
+          className={`order-2 w-full border-t border-track bg-surface transition-[width] duration-300 lg:h-full lg:shrink-0 lg:border-e lg:border-t-0 ${
+            wide ? "lg:w-[min(780px,52vw)]" : "lg:w-[420px]"
+          }`}
         >
           <DashboardPanel
             t={t}
@@ -264,6 +314,9 @@ export default function App() {
             onExport={handleExport}
             onCopyLink={handleCopyLink}
             onPreset={handlePreset}
+            wide={wide}
+            onToggleWide={() => setPanelWide((w) => !w)}
+            onOpenChat={() => setChatOpen(true)}
           />
         </aside>
       </div>

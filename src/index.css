@@ -375,22 +375,9 @@ html[lang="ar"] .print-report {
 }
 .pr-brand {
   display: flex;
-  align-items: center;
-  gap: 8pt;
-}
-.pr-logo {
-  display: grid;
-  place-items: center;
-  width: 26pt;
-  height: 26pt;
-  border-radius: 8pt;
-  background: var(--color-sun);
-  color: var(--text-on-sun);
-}
-.pr-brand-name {
-  font-size: 13pt;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6pt;
 }
 .pr-header h1 {
   margin: 1pt 0 0;
