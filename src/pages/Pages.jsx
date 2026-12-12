@@ -240,7 +240,8 @@ export function SignIn() {
             </label>
             <label className="block text-[13px] font-semibold text-ink">
               {l.password}
-              <span className="relative block">
+              {/* The password (always typed left to right) and the eye button sit side by side: they never overlap. */}
+              <span className="mt-1.5 flex h-11 items-center gap-1.5 rounded-xl border border-track bg-surface focus-within:border-secondary" dir="ltr">
                 <input
                   type={show ? "text" : "password"}
                   autoComplete="current-password"
@@ -248,14 +249,15 @@ export function SignIn() {
                   dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className={`${field} pe-11`}
+                  className="h-full min-w-0 flex-1 rounded-xl bg-transparent pl-3 pr-0 text-[14px] text-ink outline-none"
+                  style={{ outline: "none" }}
                 />
                 <button
                   type="button"
                   onClick={() => setShow((v) => !v)}
                   aria-label={show ? l.hide : l.show}
                   title={show ? l.hide : l.show}
-                  className="absolute end-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-ink-muted hover:bg-mist"
+                  className="me-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-mist"
                 >
                   {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
