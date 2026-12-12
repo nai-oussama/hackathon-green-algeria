@@ -294,12 +294,16 @@ export default function AlgeriaMap({
   layers,
   onToggleLayer,
   focus,
+  areas = [],
+  onClearAreas,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef({ A: null, B: null, link: null });
   const coordRef = useRef(null);
   const clickRef = useRef(onMapClick);
+  const pinRef = useRef(pinA);
+  pinRef.current = pinA;
   const [layersOpen, setLayersOpen] = useState(false);
 
   useEffect(() => {
@@ -369,7 +373,11 @@ export default function AlgeriaMap({
       map.invalidateSize();
       fit();
     }, 0);
-    const ro = new ResizeObserver(() => map.invalidateSize());
+    // When the panel widens or narrows, keep the analysed place in view.
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+      if (pinRef.current) map.panTo([pinRef.current.lat, pinRef.current.lon], { animate: false });
+    });
     ro.observe(el);
 
     return () => {
@@ -446,6 +454,29 @@ export default function AlgeriaMap({
     else map.flyTo([focus.lat, focus.lon], focus.zoom ?? Math.max(map.getZoom(), 7), { duration: 1.1 });
   }, [focus]);
 
+  // Places suggested by the assistant: circles sized in km, fitted into view.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !areas.length) return undefined;
+    const group = L.featureGroup();
+    areas.forEach((a) => {
+      L.circle([a.lat, a.lon], {
+        radius: a.radiusKm * 1000,
+        color: palette.primary,
+        weight: 2,
+        fillColor: palette.sun,
+        fillOpacity: 0.25,
+      })
+        .bindTooltip(tooltipHtml(`${a.wilayaCode} · ${a.name}`, `${t.chatFit} ${a.fit}%`), { ...TOOLTIP_OPTS, permanent: true, direction: "top" })
+        .addTo(group);
+    });
+    group.addTo(map);
+    const bounds = group.getBounds();
+    if (pinRef.current) bounds.extend([pinRef.current.lat, pinRef.current.lon]);
+    map.flyToBounds(bounds, { padding: [60, 60], duration: 1, maxZoom: 7 });
+    return () => group.remove();
+  }, [areas, t]);
+
   const resetView = () => mapRef.current?.flyToBounds(ALGERIA_BOUNDS, { padding: [16, 16], duration: 0.9 });
   const activeLayers = LAYER_DEFS.filter((d) => layers[d.id]);
 
@@ -506,8 +537,8 @@ export default function AlgeriaMap({
         </div>
       </div>
 
-      {/* Legend for the active layers (COLORS.md rule 7) */}
-      {activeLayers.length > 0 && (
+      {/* Legend for the active layers and the assistant's circles (COLORS.md rule 7) */}
+      {(activeLayers.length > 0 || areas.length > 0) && (
         <div className={`absolute bottom-16 left-3.5 z-[1050] max-w-[300px] p-3 ${card}`} dir={dir}>
           <p className="mb-1.5 text-[11px] font-bold text-primary">{t.legendTitle}</p>
           <ul className="space-y-1">
@@ -522,6 +553,19 @@ export default function AlgeriaMap({
               ))
             )}
           </ul>
+          {areas.length > 0 && (
+            <div className="mt-1 flex items-center gap-2 text-[11.5px] text-ink">
+              <span className="grid w-4 place-items-center">
+                <Swatch kind="area" colorVar="--color-sun" />
+              </span>
+              <span className="min-w-0 flex-1">{t.chatAreasLegend}</span>
+              {onClearAreas && (
+                <button type="button" onClick={onClearAreas} className="shrink-0 font-semibold text-secondary underline underline-offset-2">
+                  {t.chatClearAreas}
+                </button>
+              )}
+            </div>
+          )}
           {layers.ministry && (
             <p className="mt-2 border-t border-track pt-2 text-[11px] leading-relaxed text-ink-muted">{t.ministryText}</p>
           )}

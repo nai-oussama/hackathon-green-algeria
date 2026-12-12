@@ -28,6 +28,8 @@ So the palette is **not all green**:
 | `--color-bg` | `#F5F1E6` | خلفية رملية | App background | Page background, main surfaces |
 | `--color-surface` | `#FFFFFF` | سطح | Cards | Cards, panels, modals, inputs (on top of the sand background) |
 | `--color-track` | `#E6E0CF` | مسار | Neutral fill | Progress-bar tracks, dividers, disabled backgrounds, skeleton loaders |
+| `--color-leaf` | `#627B3B` | ورقة | Logo leaf | The leaf of the MAWRED logo (logo only) |
+| `--color-leaf-light` | `#6E854E` | ورقة فاتحة | Logo tagline | The tagline of the full logo (logo only) |
 
 ### Text colors
 
@@ -152,6 +154,8 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
   --color-bg:        #F5F1E6;
   --color-surface:   #FFFFFF;
   --color-track:     #E6E0CF;
+  --color-leaf:      #627B3B;
+  --color-leaf-light:#6E854E;
 
   /* Text */
   --text-primary:    #2B2B26;

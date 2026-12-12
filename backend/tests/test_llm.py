@@ -1,22 +1,10 @@
-"""LLM summary chain: Groq first, then Gemini, then the deterministic text (all HTTP mocked)."""
-import asyncio
-
+"""AI-suggested plans: Groq first, then Gemini, then the rule-based plan; token limits and cache (HTTP mocked)."""
 import httpx
 
-from conftest import gemini_reply, groq_reply
-from data.wilayas import WILAYAS_BY_CODE
-from services import scoring
+from conftest import gemini_reply, groq_reply, plan_json
+from services import ai_planner, scoring
 
-GROQ_TEXT = "Groq summary: Adrar has excellent irradiance for a 4.5 MW solar farm connected to the Sonelgaz grid."
-GEMINI_TEXT = "Gemini summary: Adrar has excellent irradiance for a 4.5 MW solar farm connected to the Sonelgaz grid."
-
-PLAN = {"projectType": "SOLAR_FARM", "title": "Utility-scale solar PV farm", "summary": "Deterministic summary."}
-SCORES = {"solar": 82, "wind": 40, "waterShield": 15, "wildfireRisk": 20}
-SIM = {"capacityMw": 4.5, "annualNaturalGasSavedM3": 1_000_000, "paybackYears": 12.4}
-
-
-def run(lang="en"):
-    return asyncio.run(scoring.enrich_summary(PLAN, WILAYAS_BY_CODE["01"], SCORES, SIM, lang))
+TIZI = {"lat": 36.71, "lon": 4.05, "budgetDzd": 500_000_000, "targetYear": 2030, "lang": "en"}
 
 
 def keys(monkeypatch, groq=True, gemini=True):
@@ -26,74 +14,168 @@ def keys(monkeypatch, groq=True, gemini=True):
         monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
 
 
-def test_groq_ok(net, monkeypatch):
-    keys(monkeypatch)
-    net.groq = groq_reply(GROQ_TEXT)
-    assert run() == (GROQ_TEXT, "groq", scoring.DEFAULT_GROQ_MODEL)
-    assert net.llm_calls() == ["groq"]  # Gemini is not called when Groq answers
+def analyze(client, **over):
+    r = client.post("/api/analyze", json={**TIZI, **over})
+    assert r.status_code == 200, r.text
+    return r.json()["plan"]
 
 
-def test_groq_fails_then_gemini(net, monkeypatch):
+def wide(monkeypatch):
+    """Let several project types be compatible, to test the AI's choice independently of the mock weather."""
+    monkeypatch.setattr(scoring, "compatible_projects", lambda *a, **k: ["AGRIVOLTAICS", "WIND_FARM", "SOLAR_FARM"])
+
+
+def test_groq_plan_is_used(client, net, monkeypatch):
     keys(monkeypatch)
-    net.groq = None  # HTTP 500
-    net.gemini = gemini_reply(GEMINI_TEXT)
-    assert run() == (GEMINI_TEXT, "gemini", scoring.DEFAULT_GEMINI_MODEL)
+    wide(monkeypatch)
+    net.groq = groq_reply(plan_json("AGRIVOLTAICS"))
+    plan = analyze(client)
+    assert plan["planSource"] == {"kind": "llm", "provider": "groq", "model": ai_planner.DEFAULT_GROQ_MODEL}
+    assert plan["type"] == "AGRIVOLTAICS"
+    assert plan["title"] == "AI title"
+    assert len(plan["roadmap"]) == 3 and plan["roadmap"][0]["text"].startswith("Phase 1")
+    assert plan["alternatives"][0]["type"] == "WIND_FARM" and plan["alternatives"][0]["capacityMw"] > 0
+    assert plan["estimate"]["capacityMw"] > 0  # budget simulated for the AI's project
+    assert net.llm_calls() == ["groq"]
+
+
+def test_groq_error_then_gemini(client, net, monkeypatch):
+    keys(monkeypatch)
+    wide(monkeypatch)
+    net.gemini = gemini_reply(plan_json("SOLAR_FARM", alternatives=[]))
+    plan = analyze(client)
+    assert plan["planSource"]["provider"] == "gemini" and plan["type"] == "SOLAR_FARM"
     assert net.llm_calls() == ["groq", "gemini"]
 
 
-def test_groq_timeout_then_gemini(net, monkeypatch):
+def test_groq_timeout_then_gemini(client, net, monkeypatch):
     keys(monkeypatch)
+    wide(monkeypatch)
 
     def timeout(request):
         raise httpx.ReadTimeout("mock timeout", request=request)
 
     net.groq = timeout
-    net.gemini = gemini_reply(GEMINI_TEXT)
-    assert run()[1] == "gemini"
+    net.gemini = gemini_reply(plan_json())
+    assert analyze(client)["planSource"]["provider"] == "gemini"
 
 
-def test_both_fail_gives_deterministic(net, monkeypatch):
+def test_invalid_json_or_unknown_project_is_rejected(client, net, monkeypatch):
     keys(monkeypatch)
-    assert run() is None
+    net.groq = groq_reply('{"projectType": "NUCLEAR_PLANT", "title": "x"}')
+    net.gemini = groq_reply("not json")  # wrong shape for Gemini too
+    plan = analyze(client)
+    assert plan["planSource"]["kind"] == "rules"
+    assert plan["type"] == "AGRIVOLTAICS"  # rule-based choice for Tizi Ouzou (water-secure forested Tell)
+
+
+def test_both_fail_gives_rule_based_plan(client, net, monkeypatch):
+    keys(monkeypatch)
+    plan = analyze(client)
+    assert plan["planSource"]["kind"] == "rules" and plan["alternatives"] == []
     assert net.llm_calls() == ["groq", "gemini"]
 
 
-def test_too_short_answer_is_rejected(net, monkeypatch):
-    keys(monkeypatch, gemini=False)
-    net.groq = groq_reply("ok")
-    assert run() is None
-
-
-def test_no_keys_no_calls(net):
-    assert run() is None
+def test_no_keys_no_calls(client, net):
+    plan = analyze(client)
+    assert plan["planSource"]["kind"] == "rules"
     assert net.llm_calls() == []
 
 
-def test_only_gemini_configured(net, monkeypatch):
-    keys(monkeypatch, groq=False)
-    net.gemini = gemini_reply(GEMINI_TEXT)
-    assert run()[1] == "gemini"
-    assert net.llm_calls() == ["gemini"]
+def test_cache_avoids_repeat_calls(client, net, monkeypatch):
+    keys(monkeypatch)
+    wide(monkeypatch)
+    net.groq = groq_reply(plan_json())
+    analyze(client)
+    analyze(client)
+    assert net.llm_calls() == ["groq"]  # second identical analysis served from the cache
 
 
-def test_keys_sent_only_in_headers(net, monkeypatch):
+def test_daily_token_budget(client, net, monkeypatch):
+    keys(monkeypatch)
+    wide(monkeypatch)
+    monkeypatch.setattr(ai_planner, "DAILY_TOKEN_LIMIT", 1500)
+    net.groq = groq_reply(plan_json(), tokens=1600)
+    assert analyze(client)["planSource"]["kind"] == "llm"
+    assert ai_planner.budget.snapshot()["tokensToday"] == 1600
+    plan = analyze(client, lat=27.87, lon=-0.28)  # new site, but the daily budget is used up
+    assert plan["planSource"]["kind"] == "rules"
+    assert net.llm_calls() == ["groq"]
+
+
+def test_calls_per_minute_cap(client, net, monkeypatch):
+    keys(monkeypatch, gemini=False)
+    monkeypatch.setattr(ai_planner, "CALLS_PER_MINUTE", 1)
+    net.groq = groq_reply(plan_json())
+    analyze(client)
+    plan = analyze(client, lat=27.87, lon=-0.28)
+    assert plan["planSource"]["kind"] == "rules"
+    assert net.llm_calls() == ["groq"]
+
+
+def test_output_tokens_are_capped_and_key_only_in_header(client, net, monkeypatch):
     keys(monkeypatch)
     seen = {}
 
     def capture(request):
+        import json as _json
+
         seen["auth"] = request.headers.get("authorization")
         seen["url"] = str(request.url)
-        return groq_reply(GROQ_TEXT)(request)
+        seen["body"] = _json.loads(request.content)
+        return groq_reply(plan_json())(request)
 
     net.groq = capture
-    run()
-    assert seen["auth"] == "Bearer test-groq-key"
-    assert "test-groq-key" not in seen["url"]
+    analyze(client)
+    assert seen["auth"] == "Bearer test-groq-key" and "test-groq-key" not in seen["url"]
+    assert seen["body"]["max_completion_tokens"] == ai_planner.MAX_OUTPUT_TOKENS
+    assert seen["body"]["response_format"] == {"type": "json_object"}
 
 
-def test_endpoint_labels_llm_summary(client, net, monkeypatch):
+def test_parse_plan_limits_lengths_and_alternatives():
+    long = plan_json(alternatives=[{"projectType": "WIND_FARM", "reason": "a"}, {"projectType": "WIND_FARM", "reason": "dup"},
+                                   {"projectType": "GREEN_DAM", "reason": "b"}, {"projectType": "AGRIVOLTAICS", "reason": "c"}])
+    plan = ai_planner.parse_plan("```json\n" + long + "\n```", {"SOLAR_FARM", "WIND_FARM", "GREEN_DAM", "AGRIVOLTAICS"})
+    assert [a["projectType"] for a in plan["alternatives"]] == ["WIND_FARM", "GREEN_DAM"]
+    assert ai_planner.parse_plan('{"projectType": "SOLAR_FARM"}', {"SOLAR_FARM"}) is None
+
+
+def test_incompatible_project_is_rejected(client, net, monkeypatch):
+    keys(monkeypatch, gemini=False)
+    monkeypatch.setattr(scoring, "compatible_projects", lambda *a, **k: ["AGRIVOLTAICS"])
+    net.groq = groq_reply(plan_json("SOLAR_DESALINATION", alternatives=[]))  # not supported by this site
+    plan = analyze(client)
+    assert plan["planSource"]["kind"] == "rules"
+
+
+def test_fire_projects_are_rejected(client, net, monkeypatch):
+    import json as _json
+
+    keys(monkeypatch, gemini=False)
+    wide(monkeypatch)
+    fire = _json.loads(plan_json("AGRIVOLTAICS"))
+    fire["title"] = "Wildfire watchtowers"
+    net.groq = groq_reply(_json.dumps(fire))
+    assert analyze(client)["planSource"]["kind"] == "rules"
+
+
+def test_chat_with_ai_and_areas(client, net, monkeypatch):
+    import json as _json
+
     keys(monkeypatch)
-    net.groq = groq_reply(GROQ_TEXT)
-    d = client.post("/api/analyze", json={"lat": 27.87, "lon": -0.28, "budgetDzd": 500_000_000, "targetYear": 2030, "lang": "en"}).json()
-    assert d["plan"]["rationale"] == GROQ_TEXT
-    assert d["plan"]["summarySource"] == {"kind": "llm", "provider": "groq", "model": scoring.DEFAULT_GROQ_MODEL}
+    net.groq = groq_reply(_json.dumps({"reply": "Here are good places for this project.", "showSimilarAreas": True, "count": 4}), tokens=300)
+    d = client.post("/api/chat", json={"lang": "en", "messages": [{"role": "user", "content": "Where else?"}],
+                                       "context": {"lat": 27.87, "lon": -0.28, "wilayaCode": "01", "projectType": "SOLAR_FARM"}}).json()
+    assert d["source"] == "llm" and d["reply"].startswith("Here are")
+    assert 0 < len(d["areas"]) <= 4
+    assert ai_planner.budget.snapshot()["tokensToday"] == 300
+
+
+def test_chat_ai_reply_without_map(client, net, monkeypatch):
+    import json as _json
+
+    keys(monkeypatch)
+    net.groq = groq_reply(_json.dumps({"reply": "It fits because the sun is strong here.", "showSimilarAreas": False}))
+    d = client.post("/api/chat", json={"lang": "en", "messages": [{"role": "user", "content": "Why?"}],
+                                       "context": {"lat": 27.87, "lon": -0.28, "projectType": "SOLAR_FARM"}}).json()
+    assert d["source"] == "llm" and d["areas"] == []

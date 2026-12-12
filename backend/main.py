@@ -31,13 +31,17 @@ from schemas import (  # noqa: E402
     AnalyzeResponse,
     CompareRequest,
     CompareResponse,
+    ChatRequest,
+    ChatResponse,
     HealthResponse,
     Lang,
     PresetsResponse,
 )
 from services import i18n  # noqa: E402
 from services.satellite import satellite_service  # noqa: E402
-from services.scoring import ENGINE_VERSION, analyze, llm_providers  # noqa: E402
+from services import ai_planner  # noqa: E402
+from services.satellite import LiveDataUnavailable  # noqa: E402
+from services.scoring import ENGINE_VERSION, analyze, find_similar_areas  # noqa: E402
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("mawred")
@@ -48,7 +52,7 @@ SERVICE_NAME = "MAWRED Geo-AI Engine"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await satellite_service.start()
-    log.info("%s started (engine %s, LLM summary: %s)", SERVICE_NAME, ENGINE_VERSION, " > ".join(llm_providers()) or "off")
+    log.info("%s started (engine %s, AI plans: %s)", SERVICE_NAME, ENGINE_VERSION, " > ".join(ai_planner.providers()) or "off, rule-based")
     try:
         yield
     finally:
@@ -77,7 +81,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # Rate limiting: sliding one-minute window per client IP on the expensive endpoints.
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
-RATE_LIMITED_PATHS = {"/api/analyze", "/api/compare"}
+RATE_LIMITED_PATHS = {"/api/analyze", "/api/compare", "/api/chat"}
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
@@ -115,6 +119,13 @@ async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONRes
     return JSONResponse(status_code=exc.status_code, content={"error": "http_error", "message": str(exc.detail)})
 
 
+@app.exception_handler(LiveDataUnavailable)
+async def live_data_unavailable_handler(_: Request, __: LiveDataUnavailable) -> JSONResponse:
+    # No stored values are substituted: the client is told live data is unavailable right now.
+    return JSONResponse(status_code=503, headers={"Retry-After": "30"},
+                        content={"error": "live_data_unavailable", "message": "Live data is unavailable. Please try again."})
+
+
 @app.exception_handler(Exception)
 async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
     log.exception("Unhandled error on %s %s", request.method, request.url.path)
@@ -134,7 +145,8 @@ async def health() -> dict[str, Any]:
         "service": SERVICE_NAME,
         "cache_size": satellite_service.cache_size,
         "version": ENGINE_VERSION,
-        "llm_providers": llm_providers(),
+        "llm_providers": ai_planner.providers(),
+        "ai_usage": ai_planner.budget.snapshot(),
     }
 
 
@@ -179,12 +191,30 @@ async def compare_endpoint(req: CompareRequest) -> dict[str, Any]:
             "solarWinner": _winner(sa["solar"], sb["solar"]),
             "windWinner": _winner(sa["wind"], sb["wind"]),
             "waterWinner": _winner(sa["waterShield"], sb["waterShield"]),
-            "saferSite": _winner(sb["wildfireRisk"], sa["wildfireRisk"]),  # lower risk wins
             "overallWinner": overall,
             "distanceKm": round(haversine_km(req.pinA.lat, req.pinA.lon, req.pinB.lat, req.pinB.lon), 1),
             "recommendation": recommendation,
         },
     }
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat_endpoint(req: ChatRequest) -> dict[str, Any]:
+    """Assistant about the suggested project; can circle on the map other places where it fits."""
+    ctx = req.context.model_dump()
+    messages = [m.model_dump() for m in req.messages]
+    ai = await ai_planner.chat(satellite_service.client, context=ctx, messages=messages, lang=req.lang)
+    if ai:
+        reply, show, count, source = ai["reply"], ai["showSimilarAreas"], ai["count"], "llm"
+    else:
+        show = ai_planner.wants_similar_areas(messages[-1]["content"])
+        reply, count, source = i18n.CHAT["areas" if show else "unavailable"][req.lang], 6, "rules"
+    areas: list[dict[str, Any]] = []
+    if show and ctx.get("projectType"):
+        areas = await find_similar_areas(ctx["projectType"], ctx.get("wilayaCode"), count, req.lang)
+        if not areas:
+            reply = f"{reply} {i18n.CHAT['none'][req.lang]}" if source == "llm" else i18n.CHAT["none"][req.lang]
+    return {"reply": reply, "areas": areas, "source": source}
 
 
 @app.get("/api/presets", response_model=PresetsResponse)

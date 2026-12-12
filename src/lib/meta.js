@@ -35,7 +35,7 @@ export function usePageMeta({ title, description, lang, path }) {
     metaTag("property", "og:url", url);
     metaTag("property", "og:type", "website");
     metaTag("property", "og:locale", LOCALE[lang]);
-    metaTag("property", "og:image", `${origin}/preview-map.png`);
+    metaTag("property", "og:image", `${origin}/brand/og-image.png`);
     metaTag("name", "twitter:card", "summary_large_image");
 
     upsert('link[rel="canonical"]', () => {

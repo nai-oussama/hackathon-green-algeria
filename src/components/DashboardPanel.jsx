@@ -7,8 +7,10 @@ import {
   Droplets,
   Factory,
   FileDown,
+  MessageCircle,
+  Maximize2,
+  Minimize2,
   Link2,
-  Flame,
   Home,
   Info,
   Leaf,
@@ -31,6 +33,7 @@ import {
 } from "lucide-react";
 import { BUDGET_MAX_DZD, BUDGET_MIN_DZD, PRESETS, simulateBudget } from "../services/api";
 import { WILAYAS } from "../data/wilayas";
+import Logo from "./Logo";
 import { formatCompact, formatDzd, formatNumber, interpolate, localeFor } from "../utils/translations";
 
 const ScoreRadar = lazy(() => import("./ScoreRadar"));
@@ -44,7 +47,6 @@ const SCORE_META = [
   { key: "solar", icon: Sun, colorVar: "var(--color-sun)" },
   { key: "wind", icon: Wind, colorVar: "var(--color-secondary)" },
   { key: "water", icon: Droplets, colorVar: "var(--color-water)" },
-  { key: "fire", icon: Flame, colorVar: "var(--color-danger)", risk: true },
 ];
 
 /** Site pins: A = sun with primary stroke (selected-location marker), B = secondary. */
@@ -61,13 +63,7 @@ function sliderToBudget(s) {
   return Math.min(BUDGET_MAX_DZD, Math.max(BUDGET_MIN_DZD, Math.round(raw / step) * step));
 }
 
-function scoreRating(t, value, risk) {
-  if (risk) {
-    if (value >= 75) return t.riskSevere;
-    if (value >= 50) return t.riskHigh;
-    if (value >= 25) return t.riskModerate;
-    return t.riskLow;
-  }
+function scoreRating(t, value) {
   if (value >= 75) return t.ratingExcellent;
   if (value >= 55) return t.ratingGood;
   if (value >= 35) return t.ratingModerate;
@@ -146,7 +142,7 @@ function SiteCard({ t, slot, label }) {
   const ready = isSameSpot(pin, data);
   const name = ready ? data.location.name : t.analysing;
   const sub = ready ? [data.location.wilaya, t.zones[data.zone]].filter(Boolean).join(", ") : null;
-  const live = ready && data.metrics.source === "live";
+  const high = ready && data.plan?.confidence === "high";
 
   return (
     <div className="rounded-xl border border-track bg-surface p-3.5">
@@ -156,7 +152,7 @@ function SiteCard({ t, slot, label }) {
         {loading ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-secondary" aria-label={t.loading} />
         ) : (
-          ready && <ConfidenceBadge high={live}>{live ? t.liveBadge : t.cachedBadge}</ConfidenceBadge>
+          ready && <ConfidenceBadge high={high}>{t.liveBadge}</ConfidenceBadge>
         )}
       </div>
       <div className="mt-2.5 flex items-start justify-between gap-3 text-[11.5px] leading-snug text-ink-muted">
@@ -173,10 +169,23 @@ function SiteCard({ t, slot, label }) {
 /* Sections                                                            */
 /* ------------------------------------------------------------------ */
 
-function PanelHeader({ t, siteA, siteB, compareMode }) {
+function PanelHeader({ t, siteA, siteB, compareMode, wide, onToggleWide }) {
   return (
     <header className="px-5 pb-3 pt-5">
-      <h1 className="text-[20px] font-extrabold tracking-tight text-primary">{t.panelTitle}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[20px] font-extrabold tracking-tight text-primary">{t.panelTitle}</h1>
+        {siteA.pin && onToggleWide && (
+          <button
+            type="button"
+            onClick={onToggleWide}
+            aria-pressed={wide}
+            className="hidden items-center gap-1.5 rounded-lg border border-secondary px-2.5 py-1.5 text-[12px] font-semibold text-secondary hover:bg-sand lg:flex"
+          >
+            {wide ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
+            {wide ? t.panelNarrower : t.panelWider}
+          </button>
+        )}
+      </div>
       {(siteA.pin || siteB.pin) && (
         <div className="mt-4 space-y-2.5">
           <SiteCard t={t} slot={siteA} label="A" />
@@ -245,14 +254,14 @@ function LoadingState({ t }) {
   );
 }
 
-function ErrorBanner({ t, message, onRetry }) {
+function ErrorBanner({ t, onRetry }) {
   return (
     <div className="mx-5 mb-3 rounded-xl bg-danger/10 p-3.5 text-danger" role="alert">
       <div className="flex items-start gap-2.5">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">{t.errorTitle}</p>
-          <p className="mt-0.5 break-words text-xs">{message}</p>
+          <p className="mt-0.5 text-xs">{t.errorText}</p>
         </div>
         <button
           type="button"
@@ -277,8 +286,14 @@ const climateItems = (t, lang, m) => [
 
 function LiveStrip({ t, lang, data }) {
   const m = data.metrics;
-  const live = m.source === "live";
   const time = new Date(m.fetchedAt).toLocaleTimeString(localeFor(lang), { hour: "2-digit", minute: "2-digit" });
+  const cur = m.current ?? {};
+  const now = [
+    cur.temperatureC != null && `${formatNumber(cur.temperatureC, lang, 1)} °C`,
+    cur.humidityPct != null && `${formatNumber(cur.humidityPct, lang, 0)} %`,
+    cur.windSpeed100mKmh != null && `${formatNumber(cur.windSpeed100mKmh, lang, 1)} km/h`,
+    m.dustAod != null && `${t.dustLabel} ${formatNumber(m.dustAod, lang, 2)}`,
+  ].filter(Boolean);
 
   return (
     <Section icon={Satellite} title={t.liveStripTitle}>
@@ -298,9 +313,21 @@ function LiveStrip({ t, lang, data }) {
           </div>
         ))}
       </div>
-      <p className="mt-2.5 text-[12px] text-ink-muted">
-        {live ? interpolate(t.liveStripNote, { time }) : interpolate(t.cachedStripNote, { place: m.fallbackFrom })}
-      </p>
+      {now.length > 0 && (
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-sand px-3 py-2 text-[12.5px] text-ink">
+          <span className="relative flex h-2 w-2" aria-hidden>
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-secondary" />
+          </span>
+          <span className="font-bold">{t.nowLabel}:</span>
+          {now.map((v) => (
+            <span key={v} className="font-mono" dir="ltr">
+              {v}
+            </span>
+          ))}
+        </p>
+      )}
+      <p className="mt-2 text-[12px] text-ink-muted">{interpolate(t.liveStripNote, { time })}</p>
     </Section>
   );
 }
@@ -315,7 +342,7 @@ function ScoreBar({ t, meta, label, value, valueB }) {
           <span className="truncate">{label}</span>
         </span>
         <span className="flex shrink-0 items-baseline gap-1.5">
-          <span className="text-[11px] text-ink-muted">{scoreRating(t, value, meta.risk)}</span>
+          <span className="text-[11px] text-ink-muted">{scoreRating(t, value)}</span>
           <span className="font-mono text-sm font-medium text-ink" dir="ltr">
             {value}%
           </span>
@@ -340,8 +367,8 @@ function ScoreBar({ t, meta, label, value, valueB }) {
 
 function ScoresSection({ t, a, b }) {
   const radarData = SCORE_META.map((m) => {
-    const short = { solar: t.solarShort, wind: t.windShort, water: t.waterShort, fire: t.safety }[m.key];
-    const val = (site) => (m.key === "fire" ? 100 - site.scores.fire : site.scores[m.key]);
+    const short = { solar: t.solarShort, wind: t.windShort, water: t.waterShort }[m.key];
+    const val = (site) => site.scores[m.key];
     return { metric: short, A: val(a), ...(b ? { B: val(b) } : {}) };
   });
 
@@ -352,7 +379,6 @@ function ScoresSection({ t, a, b }) {
           <ScoreBar key={m.key} t={t} meta={m} label={t[m.key]} value={a.scores[m.key]} valueB={b ? b.scores[m.key] : undefined} />
         ))}
       </div>
-      <p className="mt-3 text-[12px] text-ink-muted">{t.riskNote}</p>
 
       <div
         className="mt-4 h-60 rounded-xl bg-sand"
@@ -428,7 +454,7 @@ const TONE_STYLES = {
   alert: { icon: ShieldAlert, cls: "bg-danger/10 text-danger", iconCls: "text-danger" },
 };
 
-function PlanSection({ t, lang, plan, sim, showEstimate }) {
+function PlanSection({ t, lang, plan, sim, showEstimate, onOpenChat }) {
   const techLabel = sim.tech === "wind" ? t.techWind : t.techSolar;
   const chip = "rounded-lg border border-track bg-surface px-2 py-1 font-mono text-[11px] font-bold text-ink";
   return (
@@ -443,7 +469,7 @@ function PlanSection({ t, lang, plan, sim, showEstimate }) {
         </div>
         <h3 className="mt-1 text-lg font-extrabold leading-snug text-primary">{plan.title}</h3>
         <p className="mt-2 text-[13px] leading-relaxed text-ink">{plan.rationale}</p>
-        <SummarySourceNote t={t} source={plan.summarySource} />
+        <PlanSourceNote t={t} source={plan.planSource} />
         {showEstimate && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             <span className={chip} dir="ltr">
@@ -463,6 +489,19 @@ function PlanSection({ t, lang, plan, sim, showEstimate }) {
           </div>
         )}
       </div>
+
+      {onOpenChat && (
+        <button
+          type="button"
+          onClick={onOpenChat}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-secondary px-3 py-2.5 text-[13px] font-bold text-on-dark hover:bg-primary"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden />
+          {t.chatOpen}
+        </button>
+      )}
+
+      <Alternatives t={t} lang={lang} items={plan.alternatives} showEstimate={showEstimate} />
 
       <h4 className="mb-2 mt-5 text-xs font-bold text-primary">{t.contextTitle}</h4>
       <ul className="space-y-1.5">
@@ -505,20 +544,43 @@ function PlanSection({ t, lang, plan, sim, showEstimate }) {
 
 const PROVIDER_NAMES = { groq: "Groq", gemini: "Gemini" };
 
-/** Honest label: who wrote the summary (an LLM or the rules). Scores always come from the formulas. */
-function summaryLabel(t, source) {
+/** Honest label: whether an AI or the rules chose the project. Scores always come from the formulas. */
+function planLabel(t, source) {
   return source?.kind === "llm"
-    ? interpolate(t.summaryAi, { provider: PROVIDER_NAMES[source.provider] ?? source.provider })
-    : t.summaryRules;
+    ? interpolate(t.planAi, { provider: PROVIDER_NAMES[source.provider] ?? source.provider })
+    : t.planRules;
 }
 
-function SummarySourceNote({ t, source }) {
+function PlanSourceNote({ t, source }) {
   const ai = source?.kind === "llm";
   return (
     <p className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-muted">
       <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${ai ? "bg-sun" : "bg-secondary"}`} aria-hidden />
-      {summaryLabel(t, source)}
+      {planLabel(t, source)}
     </p>
+  );
+}
+
+function Alternatives({ t, lang, items, showEstimate }) {
+  if (!items?.length) return null;
+  return (
+    <>
+      <h4 className="mb-2 mt-5 text-xs font-bold text-primary">{t.alternativesTitle}</h4>
+      <ul className="space-y-1.5">
+        {items.map((alt) => (
+          <li key={alt.type} className="rounded-xl border border-track px-3 py-2.5">
+            <p className="text-[13px] font-bold text-ink">{alt.title}</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{alt.reason}</p>
+            {showEstimate && (
+              <p className="mt-1 font-mono text-[11px] font-semibold text-ink-muted" dir="ltr">
+                {formatNumber(alt.capacityMw, lang, 1)} {t.mw}
+                {alt.paybackYears ? ` · ${formatNumber(alt.paybackYears, lang, 1)} ${t.yearsShort}` : ""}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -527,7 +589,6 @@ function compareRows(t, a, b) {
     { key: "solar", label: t.solar, a: a.scores.solar, b: b.scores.solar, icon: Sun, colorVar: "var(--color-sun)" },
     { key: "wind", label: t.wind, a: a.scores.wind, b: b.scores.wind, icon: Wind, colorVar: "var(--color-secondary)" },
     { key: "water", label: t.water, a: a.scores.water, b: b.scores.water, icon: Droplets, colorVar: "var(--color-water)" },
-    { key: "safety", label: t.safety, a: 100 - a.scores.fire, b: 100 - b.scores.fire, icon: Flame, colorVar: "var(--color-danger)" },
   ].map((r) => ({ ...r, winner: r.a > r.b + 1 ? "A" : r.b > r.a + 1 ? "B" : "tie" }));
 }
 
@@ -567,7 +628,7 @@ function CompareSection({ t, lang, siteA, siteB, onClearB, onRetryB }) {
         </div>
         {siteB.error && (
           <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-danger/10 px-3 py-2 text-xs font-medium text-danger" role="alert">
-            <span className="min-w-0 break-words">{siteB.error}</span>
+            <span className="min-w-0">{t.errorText}</span>
             <button type="button" onClick={onRetryB} className="flex shrink-0 items-center gap-1 rounded-lg bg-secondary px-2.5 py-1 font-bold text-on-dark hover:bg-primary">
               <RefreshCw className="h-3.5 w-3.5" aria-hidden />
               {t.retry}
@@ -686,6 +747,9 @@ export default function DashboardPanel({
   onExport,
   onCopyLink,
   onPreset,
+  wide = false,
+  onToggleWide,
+  onOpenChat,
 }) {
   const a = siteA.data;
   const b = compareMode ? siteB.data : null;
@@ -694,20 +758,31 @@ export default function DashboardPanel({
   return (
     <div className="flex flex-col lg:h-full">
       <div className="gos-scroll flex-1 lg:min-h-0 lg:overflow-y-auto">
-        <PanelHeader t={t} siteA={siteA} siteB={siteB} compareMode={compareMode} />
+        <PanelHeader t={t} siteA={siteA} siteB={siteB} compareMode={compareMode} wide={wide} onToggleWide={onToggleWide} />
 
-        {siteA.error && <ErrorBanner t={t} message={siteA.error} onRetry={() => onRetry("A")} />}
+        {siteA.error && <ErrorBanner t={t} onRetry={() => onRetry("A")} />}
         {!a && !siteA.loading && !siteA.error && <EmptyState t={t} onPreset={onPreset} />}
         {!a && siteA.loading && <LoadingState t={t} />}
 
         {a && sim && (
-          <div className={`space-y-3 px-5 pb-5 transition-opacity duration-300 ${siteA.loading ? "opacity-50" : "opacity-100"}`} aria-busy={siteA.loading}>
+          <div
+            className={`grid items-start gap-3 px-5 pb-5 transition-opacity duration-300 ${wide ? "xl:grid-cols-2" : ""} ${
+              siteA.loading ? "opacity-50" : "opacity-100"
+            }`}
+            aria-busy={siteA.loading}
+          >
             <LiveStrip t={t} lang={lang} data={a} />
             <ScoresSection t={t} a={a} b={b} />
             {/* The budget estimate is for a single site: hidden while comparing two areas. */}
             {!compareMode && <BudgetSection t={t} lang={lang} budgetDzd={budgetDzd} onBudgetChange={onBudgetChange} sim={sim} />}
-            <PlanSection t={t} lang={lang} plan={a.plan} sim={sim} showEstimate={!compareMode} />
-            {compareMode && <CompareSection t={t} lang={lang} siteA={siteA} siteB={siteB} onClearB={onClearB} onRetryB={() => onRetry("B")} />}
+            <div className={compareMode && wide ? "xl:col-span-2" : ""}>
+              <PlanSection t={t} lang={lang} plan={a.plan} sim={sim} showEstimate={!compareMode} onOpenChat={onOpenChat} />
+            </div>
+            {compareMode && (
+              <div className={wide ? "xl:col-span-2" : ""}>
+                <CompareSection t={t} lang={lang} siteA={siteA} siteB={siteB} onClearB={onClearB} onRetryB={() => onRetry("B")} />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -802,7 +877,7 @@ function ReportMap({ sites }) {
 }
 
 function ReportSite({ t, data, label }) {
-  const live = data.metrics.source === "live";
+  const high = data.plan?.confidence === "high";
   return (
     <div className="pr-site">
       <span className={`pr-pin pr-pin--${label}`}>{label}</span>
@@ -811,7 +886,7 @@ function ReportSite({ t, data, label }) {
         <div className="pr-muted">
           {[data.location.wilaya, t.zones[data.zone]].filter(Boolean).join(" · ")} · <span dir="ltr">{formatCoords(data.lat, data.lon)}</span>
         </div>
-        <span className={`pr-badge ${live ? "pr-badge--high" : "pr-badge--medium"}`}>{live ? t.liveBadge : t.cachedBadge}</span>
+        <span className={`pr-badge ${high ? "pr-badge--high" : "pr-badge--medium"}`}>{t.liveBadge}</span>
       </div>
     </div>
   );
@@ -831,13 +906,8 @@ export function PrintReport({ t, lang, siteA, siteB, compareMode, budgetDzd }) {
     <div className="print-only print-report" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="pr-header">
         <div className="pr-brand">
-          <span className="pr-logo">
-            <Leaf size={16} strokeWidth={2.4} />
-          </span>
-          <div>
-            <div className="pr-brand-name">{t.appName}</div>
-            <h1>{t.reportTitle}</h1>
-          </div>
+          <Logo variant="full" tone="light" height={52} />
+          <h1>{t.reportTitle}</h1>
         </div>
         <div className="pr-header-meta">{interpolate(t.reportGenerated, { date })}</div>
       </header>
@@ -860,7 +930,7 @@ export function PrintReport({ t, lang, siteA, siteB, compareMode, budgetDzd }) {
                   <div className="pr-bar-head">
                     <span>{t[m.key]}</span>
                     <span>
-                      <span className="pr-muted">{scoreRating(t, a.scores[m.key], m.risk)}</span> {a.scores[m.key]}%
+                      <span className="pr-muted">{scoreRating(t, a.scores[m.key])}</span> {a.scores[m.key]}%
                       {b && <span className="pr-muted"> · B {b.scores[m.key]}%</span>}
                     </span>
                   </div>
@@ -870,7 +940,6 @@ export function PrintReport({ t, lang, siteA, siteB, compareMode, budgetDzd }) {
                   {b && <div className="pr-bar-fill pr-bar-fill--b" style={{ width: `${b.scores[m.key]}%` }} />}
                 </div>
               ))}
-              <p className="pr-muted">{t.riskNote}</p>
             </div>
           </div>
           <div className="pr-card">
@@ -903,8 +972,20 @@ export function PrintReport({ t, lang, siteA, siteB, compareMode, budgetDzd }) {
             </span>
             <h3>{a.plan.title}</h3>
             <p style={{ margin: 0 }}>{a.plan.rationale}</p>
-            <p className="pr-muted" style={{ margin: "4pt 0 0" }}>{summaryLabel(t, a.plan.summarySource)}</p>
+            <p className="pr-muted" style={{ margin: "4pt 0 0" }}>{planLabel(t, a.plan.planSource)}</p>
           </div>
+          {a.plan.alternatives?.length > 0 && (
+            <>
+              <h2 style={{ marginTop: "9pt" }}>{t.alternativesTitle}</h2>
+              <ul className="pr-list">
+                {a.plan.alternatives.map((alt) => (
+                  <li key={alt.type}>
+                    <strong>{alt.title}</strong>: {alt.reason}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <ul className="pr-list">
             {a.plan.context.map((c) => (
               <li key={c.id} className={c.tone === "alert" ? "pr-alert" : ""}>
