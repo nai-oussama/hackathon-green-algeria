@@ -278,7 +278,7 @@ function Swatch({ kind, colorVar }) {
 const card = "rounded-xl border border-track bg-surface";
 const toggleBtn = (on) =>
   `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${
-    on ? "bg-secondary text-on-dark" : "text-secondary hover:bg-sand"
+    on ? "bg-secondary text-on-dark" : "text-secondary hover:bg-mist"
   }`;
 
 export default function AlgeriaMap({
@@ -515,7 +515,7 @@ export default function AlgeriaMap({
                 const on = Boolean(layers[id]);
                 return (
                   <li key={id}>
-                    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-sand">
+                    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-mist">
                       <input type="checkbox" checked={on} onChange={() => onToggleLayer(id)} className="peer sr-only" />
                       <span
                         className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-track"

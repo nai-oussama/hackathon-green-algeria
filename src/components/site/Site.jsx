@@ -217,7 +217,7 @@ export function Table({ head, rows, caption }) {
     <div className="overflow-x-auto rounded-xl border border-track bg-surface">
       <table className="w-full min-w-[520px] text-[13.5px]">
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="bg-sand text-ink-muted">
+        <thead className="bg-mist text-ink-muted">
           <tr>
             {head.map((h) => (
               <th key={h} scope="col" className="px-4 py-2.5 text-start font-semibold">

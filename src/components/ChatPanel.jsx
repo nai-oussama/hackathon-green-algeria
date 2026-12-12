@@ -239,7 +239,7 @@ export default function ChatPanel({ t, lang, dir, site, budgetDzd, convKey, onAr
         <div className="gos-scroll flex-1 overflow-y-auto px-3.5 py-3">
           <p className="mb-2 text-[12px] text-ink-muted">{t.chatHistoryNote}</p>
           {past.length === 0 ? (
-            <p className="rounded-xl bg-sand px-3 py-2 text-[13px] text-ink-muted">{t.chatHistoryEmpty}</p>
+            <p className="rounded-xl border border-line bg-sand px-3 py-2 text-[13px] text-ink-muted">{t.chatHistoryEmpty}</p>
           ) : (
             <ul className="space-y-2">
               {past.map(([k, c]) => (
@@ -272,11 +272,11 @@ export default function ChatPanel({ t, lang, dir, site, budgetDzd, convKey, onAr
         </div>
       ) : (
         <>
-          <p className="truncate border-b border-track bg-sand px-3.5 py-2 text-[12px] font-semibold text-primary">
+          <p className="truncate border-b border-line bg-mist px-3.5 py-2 text-[12px] font-semibold text-primary">
             {readOnly ? `${t.chatEarlier} · ${store[view]?.place ?? ""}` : title}
           </p>
           <div ref={listRef} className="gos-scroll flex-1 space-y-2.5 overflow-y-auto px-3.5 py-3" aria-live="polite">
-            {!readOnly && <p className="rounded-xl bg-sand px-3 py-2 text-[13px] leading-relaxed text-ink">{t.chatWelcome}</p>}
+            {!readOnly && <p className="rounded-xl border border-line bg-sand px-3 py-2 text-[13px] leading-relaxed text-ink">{t.chatWelcome}</p>}
             {shown.map((m, i) => (
               <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
                 <div
@@ -325,7 +325,7 @@ export default function ChatPanel({ t, lang, dir, site, budgetDzd, convKey, onAr
               <button
                 type="button"
                 onClick={() => setView("chat")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-2 text-[13px] font-bold text-secondary hover:bg-sand"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-2 text-[13px] font-bold text-secondary hover:bg-mist"
               >
                 <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden />
                 {t.chatBack}
@@ -340,7 +340,7 @@ export default function ChatPanel({ t, lang, dir, site, budgetDzd, convKey, onAr
                       key={q}
                       type="button"
                       onClick={() => send(q)}
-                      className="rounded-lg border border-secondary px-2.5 py-1 text-[12px] font-semibold text-secondary hover:bg-sand"
+                      className="rounded-lg border border-secondary px-2.5 py-1 text-[12px] font-semibold text-secondary hover:bg-mist"
                     >
                       {q}
                     </button>

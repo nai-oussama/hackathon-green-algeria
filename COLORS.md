@@ -27,6 +27,8 @@ So the palette is **not all green**:
 | `--color-earth` | `#B8643C` | التربة والأرض | Resource: soil and land | Soil layer, land-cover / desertification layer, "low score" bars |
 | `--color-bg` | `#FFFFFF` | خلفية بيضاء | App background | Page background, main surfaces |
 | `--color-surface` | `#FFFFFF` | سطح | Cards | Cards, panels, modals, inputs (on top of the sand background) |
+| `--color-line` | `#E2E6E4` | خط رمادي فاتح | Box border | Thin border of the small boxes inside cards (readings, radar, notes, chat bubbles) |
+| `--color-mist` | `#F3F5F4` | رمادي ضبابي | Highlight | Hover and selected states, table headers |
 | `--color-track` | `#E6E0CF` | مسار | Neutral fill | Progress-bar tracks, dividers, disabled backgrounds, skeleton loaders |
 | `--color-leaf` | `#627B3B` | ورقة | Logo leaf | The leaf of the MAWRED logo (logo only) |
 | `--color-leaf-light` | `#6E854E` | ورقة فاتحة | Logo tagline | The tagline of the full logo (logo only) |
@@ -154,6 +156,8 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
   --color-bg:        #FFFFFF;
   --color-surface:   #FFFFFF;
   --color-track:     #E6E0CF;
+  --color-line:      #E2E6E4;
+  --color-mist:      #F3F5F4;
   --color-leaf:      #627B3B;
   --color-leaf-light:#6E854E;
 

@@ -200,7 +200,7 @@ export const translations = {
     nowLabel: "Maintenant",
     dustLabel: "Niveau de poussière",
     maxTemp: "Temp. max",
-    solarRad: "Ensoleillement",
+    solarRad: "Soleil",
     wind100: "Vitesse du vent",
     humidity: "Humidité",
     rain7: "Pluie (7 jours)",

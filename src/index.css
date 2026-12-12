@@ -103,7 +103,7 @@
   font-weight: 600;
 }
 .leaflet-control-zoom a:hover {
-  background: var(--color-bg) !important;
+  background: var(--color-mist) !important;
 }
 .leaflet-control-attribution {
   background: color-mix(in srgb, var(--color-surface) 85%, transparent) !important;
@@ -471,6 +471,7 @@ html[lang="ar"] .print-report {
   padding: 6pt 7pt;
   border-radius: 8pt;
   background: var(--color-bg);
+  border: 1px solid var(--color-line);
 }
 .pr-tile b {
   display: block;
@@ -516,6 +517,7 @@ html[lang="ar"] .print-report {
   padding: 9pt 11pt;
   border-radius: 12px;
   background: var(--color-bg);
+  border: 1px solid var(--color-line);
   border-inline-start: 4px solid var(--color-sun);
 }
 .pr-recommended h3 {
@@ -534,6 +536,7 @@ html[lang="ar"] .print-report {
   padding: 4pt 7pt;
   border-radius: 8pt;
   background: var(--color-bg);
+  border: 1px solid var(--color-line);
 }
 .pr-list li.pr-alert {
   background: color-mix(in srgb, var(--color-danger) 10%, transparent);

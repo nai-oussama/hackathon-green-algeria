@@ -29,7 +29,7 @@ export function Landing() {
                 {h.launch}
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
-              <a href="#how" className="inline-flex items-center rounded-xl border border-secondary px-5 py-3 text-[15px] font-bold text-secondary hover:bg-sand">
+              <a href="#how" className="inline-flex items-center rounded-xl border border-secondary px-5 py-3 text-[15px] font-bold text-secondary hover:bg-mist">
                 {h.secondary}
               </a>
             </div>

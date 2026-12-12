@@ -112,7 +112,7 @@ export default function PlaceSearch({ t, lang, dir, onSelect, slot, placeholder 
               setOpen(false);
             }}
             aria-label={t.searchClear}
-            className="grid h-6 w-6 place-items-center rounded-md text-ink-muted hover:bg-sand"
+            className="grid h-6 w-6 place-items-center rounded-md text-ink-muted hover:bg-mist"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -139,7 +139,7 @@ export default function PlaceSearch({ t, lang, dir, onSelect, slot, placeholder 
                       type="button"
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(r)}
-                      className={`flex w-full items-center gap-3 px-3 py-2 text-start ${i === active ? "bg-sand" : ""}`}
+                      className={`flex w-full items-center gap-3 px-3 py-2 text-start ${i === active ? "bg-mist" : ""}`}
                     >
                       <span
                         className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg font-mono text-[10.5px] font-extrabold ${
@@ -169,7 +169,7 @@ export default function PlaceSearch({ t, lang, dir, onSelect, slot, placeholder 
             type="button"
             onClick={runOnline}
             disabled={online.loading}
-            className="flex w-full items-center gap-2 border-t border-track px-3 py-2.5 text-start text-[12px] font-semibold text-secondary hover:bg-sand"
+            className="flex w-full items-center gap-2 border-t border-track px-3 py-2.5 text-start text-[12px] font-semibold text-secondary hover:bg-mist"
           >
             {online.loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe className="h-3.5 w-3.5" />}
             {online.loading ? t.searchSearching : t.searchOnline}

@@ -14,6 +14,9 @@
   --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-track: #E6E0CF;
+  /* Neutral light greys: box borders, and hover / selected highlights on white */
+  --color-line: #E2E6E4;
+  --color-mist: #F3F5F4;
   /* Logo leaf greens (measured from public/brand/logo-source.png) */
   --color-leaf: #627B3B;
   --color-leaf-light: #6E854E;

@@ -102,7 +102,7 @@ function Section({ icon: Icon, title, aside, children }) {
 
 function Stat({ icon: Icon, label, value, unit, colorVar = "var(--text-secondary)" }) {
   return (
-    <div className="rounded-xl bg-sand px-3 py-2.5">
+    <div className="rounded-xl border border-line bg-sand px-3 py-2.5">
       <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-muted">
         <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: colorVar }} />
         <span className="truncate">{label}</span>
@@ -179,7 +179,7 @@ function PanelHeader({ t, siteA, siteB, compareMode, wide, onToggleWide }) {
             type="button"
             onClick={onToggleWide}
             aria-pressed={wide}
-            className="hidden items-center gap-1.5 rounded-lg border border-secondary px-2.5 py-1.5 text-[12px] font-semibold text-secondary hover:bg-sand lg:flex"
+            className="hidden items-center gap-1.5 rounded-lg border border-secondary px-2.5 py-1.5 text-[12px] font-semibold text-secondary hover:bg-mist lg:flex"
           >
             {wide ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
             {wide ? t.panelNarrower : t.panelWider}
@@ -299,7 +299,7 @@ function LiveStrip({ t, lang, data }) {
     <Section icon={Satellite} title={t.liveStripTitle}>
       <div className="grid grid-cols-5 gap-1.5">
         {climateItems(t, lang, m).map(({ icon: Icon, label, value, unit, colorVar }) => (
-          <div key={label} className="rounded-xl bg-sand px-1.5 py-2.5 text-center">
+          <div key={label} className="rounded-xl border border-line bg-sand px-1 py-2.5 text-center">
             <Icon className="mx-auto h-4 w-4" style={{ color: colorVar }} />
             <div className="mt-1.5 font-mono text-[15px] font-bold leading-none text-ink" dir="ltr">
               {value}
@@ -307,14 +307,14 @@ function LiveStrip({ t, lang, data }) {
             <div className="mt-1 font-mono text-[10px] font-semibold text-ink-muted" dir="ltr">
               {unit}
             </div>
-            <div className="mt-1 break-words text-[10.5px] font-medium leading-tight text-ink-muted [hyphens:auto]" title={label}>
+            <div className="mt-1 text-[10.5px] font-medium leading-tight text-ink-muted [overflow-wrap:normal]" title={label}>
               {label}
             </div>
           </div>
         ))}
       </div>
       {now.length > 0 && (
-        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-sand px-3 py-2 text-[12.5px] text-ink">
+        <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-sand px-3 py-2 text-[12.5px] text-ink">
           <span className="relative flex h-2 w-2" aria-hidden>
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-secondary opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-secondary" />
@@ -409,7 +409,7 @@ function ScoresSection({ t, a, b }) {
       </div>
 
       <div
-        className="mt-4 h-60 rounded-xl bg-sand"
+        className="mt-4 h-60 rounded-xl border border-line bg-sand"
         dir="ltr"
         role="img"
         aria-label={radarData.map((d) => `${d.metric}: A ${d.A}%${b ? `, B ${d.B}%` : ""}`).join("; ")}
@@ -490,7 +490,7 @@ function BudgetSection({ t, lang, budgetDzd, onBudgetChange, sim }) {
 }
 
 const TONE_STYLES = {
-  info: { icon: Info, cls: "bg-sand text-ink", iconCls: "text-secondary" },
+  info: { icon: Info, cls: "border border-line bg-sand text-ink", iconCls: "text-secondary" },
   good: { icon: CheckCircle2, cls: "bg-secondary/10 text-ink", iconCls: "text-secondary" },
   warning: { icon: AlertTriangle, cls: "bg-sun/20 text-ink", iconCls: "text-sun-text" },
   alert: { icon: ShieldAlert, cls: "bg-danger/10 text-danger", iconCls: "text-danger" },
@@ -502,7 +502,7 @@ function PlanSection({ t, lang, plan, sim, showEstimate, onOpenChat }) {
   return (
     <Section icon={Sparkles} title={t.planTitle}>
       {/* Recommended option: 4px sun border on the reading side (RTL-aware) */}
-      <div className="rounded-xl border-s-4 border-sun bg-sand p-4">
+      <div className="rounded-xl border border-s-4 border-line border-s-sun bg-sand p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11.5px] font-bold text-sun-text">{t.recommended}</p>
           <ConfidenceBadge high={plan.confidence === "high"}>
@@ -693,7 +693,7 @@ function CompareSection({ t, lang, siteA, siteB, onClearB, onRetryB }) {
         <button
           type="button"
           onClick={onClearB}
-          className="flex items-center gap-1 rounded-lg border border-secondary px-2 py-1 text-[11px] font-semibold text-secondary hover:bg-sand"
+          className="flex items-center gap-1 rounded-lg border border-secondary px-2 py-1 text-[11px] font-semibold text-secondary hover:bg-mist"
         >
           <X className="h-3 w-3" />
           {t.clearB}
@@ -702,7 +702,7 @@ function CompareSection({ t, lang, siteA, siteB, onClearB, onRetryB }) {
     >
       <div className="overflow-hidden rounded-xl border border-track">
         <table className="w-full text-[12.5px]">
-          <thead className="bg-sand text-[11px] text-ink-muted">
+          <thead className="bg-mist text-[11px] text-ink-muted">
             <tr>
               <th className="px-3 py-2 text-start font-semibold">{t.metric}</th>
               <th className="px-2 py-2 text-center font-extrabold text-ink">A</th>
@@ -742,7 +742,7 @@ function CompareSection({ t, lang, siteA, siteB, onClearB, onRetryB }) {
           ["A", a],
           ["B", b],
         ].map(([k, site]) => (
-          <div key={k} className="rounded-xl bg-sand px-3 py-2">
+          <div key={k} className="rounded-xl border border-line bg-sand px-3 py-2">
             <p className="flex items-center gap-1.5 truncate font-bold text-primary">
               <PinBadge label={k} size="h-5 w-5 text-[10px]" />
               <span className="truncate">{site.location.name}</span>
@@ -754,7 +754,7 @@ function CompareSection({ t, lang, siteA, siteB, onClearB, onRetryB }) {
 
       <div
         className={`mt-3 flex items-center justify-between gap-3 rounded-xl px-3.5 py-3 ${
-          overall === "tie" ? "bg-sand text-ink" : "bg-primary text-on-dark"
+          overall === "tie" ? "border border-line bg-sand text-ink" : "bg-primary text-on-dark"
         }`}
       >
         <span className="flex items-center gap-2 text-sm font-bold">
@@ -835,7 +835,7 @@ export default function DashboardPanel({
             type="button"
             onClick={onCopyLink}
             disabled={!siteA.pin}
-            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-3 text-sm font-bold text-secondary transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:border-track disabled:text-ink-muted"
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-secondary px-3 py-3 text-sm font-bold text-secondary transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:border-track disabled:text-ink-muted"
           >
             <Link2 className="h-4 w-4" aria-hidden />
             {t.copyLink}
