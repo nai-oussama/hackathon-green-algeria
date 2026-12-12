@@ -70,8 +70,9 @@ Confidence is **high** when the forecast, long-term climatology and air-quality 
 
 ## 4. Plan and budget (Layer B)
 
-- **Catalogue (6 types):** utility-scale solar, agrivoltaics, onshore wind, urban solar (rooftops and car-park
-  canopies), Barrage Vert restoration with solar pumping, solar desalination. Nothing about fire.
+- **Catalogue (5 types), sustainable resource projects only:** utility-scale solar, agrivoltaics, onshore wind,
+  Barrage Vert restoration with solar pumping, solar desalination. No buildings (no rooftops, housing, centres…)
+  and nothing about fire: AI plans that propose either are rejected and the rule-based plan is used.
 - **Resource compatibility:** only project types the place's resources support are offered (e.g. wind needs a
   wind score ≥ 50, desalination needs a sea-coast wilaya and water < 50, Barrage Vert needs the green belt or
   high plateaus and water < 50). Each is ranked by a resource-fit score; the AI may only pick from this list.
@@ -83,8 +84,8 @@ Confidence is **high** when the forecast, long-term climatology and air-quality 
   response is validated: unknown or incompatible types and any fire wording are rejected, and figures must be
   copied from the facts.
 - **Rules** are used when no AI answers: Sahara → solar farm; oases and steppe with water → agrivoltaics; strong
-  wind → wind farm; large cities → urban solar; dry steppe → Barrage Vert; dry sea coast → solar desalination;
-  other coast and the forested Tell → agrivoltaics.
+  wind → wind farm; dry steppe → Barrage Vert; dry sea coast → solar desalination; other coast (including the
+  large cities) and the forested Tell → agrivoltaics.
 - **Project assistant (chat):** "Ask about this project" opens a chat about the suggested project. When the user
   asks where else it could be done, the backend scores all 69 wilaya seats from one live batched request and the
   map draws circles on the best-fitting places (with fit %). It speaks to government officials (formal tone,

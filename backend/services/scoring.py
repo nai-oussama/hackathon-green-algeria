@@ -20,7 +20,6 @@ from typing import Any
 from data.wilayas import (
     FOREST_WILAYAS,
     SEA_COAST_WILAYAS,
-    URBAN_WILAYAS,
     WILAYAS,
     ZONE_LABELS,
     Wilaya,
@@ -54,7 +53,6 @@ ASSUMPTIONS: dict[str, float] = {
 PROJECT_ECONOMICS: dict[str, dict[str, float | str]] = {
     "SOLAR_FARM": {"tech": "solar", "costPerMw": 110e6, "haPerMw": 2.0, "irrigatedHaPerMw": 0.0, "energyShare": 1.0, "cfFactor": 1.0, "jobsPerMw": 9},
     "AGRIVOLTAICS": {"tech": "solar", "costPerMw": 135e6, "haPerMw": 1.8, "irrigatedHaPerMw": 1.8, "energyShare": 1.0, "cfFactor": 0.95, "jobsPerMw": 12},
-    "URBAN_ROOFTOP": {"tech": "solar", "costPerMw": 140e6, "haPerMw": 0.0, "irrigatedHaPerMw": 0.0, "energyShare": 1.0, "cfFactor": 0.9, "jobsPerMw": 14},
     "WIND_FARM": {"tech": "wind", "costPerMw": 175e6, "haPerMw": 0.4, "irrigatedHaPerMw": 0.0, "energyShare": 1.0, "cfFactor": 1.0, "jobsPerMw": 7},
     "GREEN_DAM": {"tech": "solar", "costPerMw": 115e6, "haPerMw": 0.0, "irrigatedHaPerMw": 0.0, "energyShare": 0.35, "cfFactor": 1.0, "jobsPerMw": 10, "costPerHa": 220_000},
     "SOLAR_DESALINATION": {"tech": "solar", "costPerMw": 115e6, "haPerMw": 2.0, "irrigatedHaPerMw": 0.0, "energyShare": 0.55, "cfFactor": 1.0, "jobsPerMw": 9},
@@ -172,7 +170,6 @@ def resource_fit(project: str, scores: dict[str, Any]) -> int:
         "SOLAR_FARM": solar,
         "AGRIVOLTAICS": 0.7 * solar + 0.3 * water,
         "WIND_FARM": wind,
-        "URBAN_ROOFTOP": solar,
         "SOLAR_DESALINATION": 0.6 * solar + 0.4 * (100 - water),
         "GREEN_DAM": 0.5 * solar + 0.5 * (100 - water),
     }[project]
@@ -189,8 +186,6 @@ def compatible_projects(zone: str, wilaya: Wilaya, lat: float, scores: dict[str,
         ok.append("AGRIVOLTAICS")
     if wind >= 50:
         ok.append("WIND_FARM")
-    if wilaya.code in URBAN_WILAYAS and solar >= 25:
-        ok.append("URBAN_ROOFTOP")
     if wilaya.code in SEA_COAST_WILAYAS and solar >= 30 and water < 50:  # desalination only where water is short
         ok.append("SOLAR_DESALINATION")
     if (barrage_vert or zone == "high_plateaus") and water < 50 and solar >= 35:
@@ -204,8 +199,6 @@ def compatible_projects(zone: str, wilaya: Wilaya, lat: float, scores: dict[str,
 def recommend_project(zone: str, wilaya: Wilaya, lat: float, scores: dict[str, Any]) -> str:
     solar, wind, water = scores["solar"], scores["wind"], scores["waterShield"]
     if zone == "coastal_tell":
-        if wilaya.code in URBAN_WILAYAS:
-            return "URBAN_ROOFTOP"
         if wilaya.code in SEA_COAST_WILAYAS and water < 50:
             return "SOLAR_DESALINATION"
         return "AGRIVOLTAICS"
@@ -452,13 +445,12 @@ def _plan_facts(place: str, wilaya: Wilaya, zone: str, lang: str, scores: dict[s
     return {
         "place": place, "wilaya": f"{wilaya.code} {wilaya.name(lang)}", "zone": ZONE_LABELS[zone]["en"],
         "coastal": wilaya.code in SEA_COAST_WILAYAS, "forestWilaya": wilaya.code in FOREST_WILAYAS,
-        "urbanWilaya": wilaya.code in URBAN_WILAYAS,
-        "scores": {k: scores[k] for k in ("solar", "wind", "waterShield")},
+        "scores": {"solar": scores["solar"], "wind": scores["wind"], "water": scores["waterShield"]},
         "live": {
             "radiationMjDay": r(sat["solarRadiationMj"]), "wind100mKmh": r(sat["windSpeed100mKmh"]),
             "tempMaxC": r(sat["tempMaxC"]), "humidityPct": r(sat["humidityPct"], 0), "rain5dMm": r(sat["precipitationMm"]),
             "soilMoisture": r(sat["soilMoisture"], 3), "nowTempC": r(cur.get("temperatureC")),
-            "nowHumidityPct": r(cur.get("humidityPct"), 0), "dustAod": r((sat.get("dust") or {}).get("aodMean"), 2),
+            "nowHumidityPct": r(cur.get("humidityPct"), 0), "dustLevel": r((sat.get("dust") or {}).get("aodMean"), 2),
         },
         "longTerm": {"solarAnnualMjDay": r(nasa.get("solarAnnualMj")), "wind100mAnnualKmh": r(nasa.get("wind100mAnnualKmh"))},
         "grid": {"network": layers["gridNetwork"], "nearestSubstationKm": layers["sonelgazGridDistanceKm"]},

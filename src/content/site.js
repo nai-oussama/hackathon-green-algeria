@@ -30,14 +30,14 @@ export const SITE = {
       skip: "Skip to content",
     },
     footer: {
-      tagline: "MAWRED (مورد, “resource”): a Geo-AI decision platform for Algeria's 69 wilayas.",
+      tagline: "MAWRED (مورد, “resource”): an AI decision-support platform for Algeria's 69 wilayas.",
       sourcesTitle: "Data sources",
       sources: "Open-Meteo · NASA POWER · OpenStreetMap Nominatim · Esri · geoBoundaries · Journal officiel (Loi 26-06)",
       disclaimer:
-        "Pre-feasibility tool. Scores and estimates are screening indicators, not bankable studies: confirm with field surveys before any investment.",
+        "First-assessment tool. Scores and estimates are early indicators, not detailed feasibility studies: confirm with field studies before any investment.",
     },
     meta: {
-      home: ["MAWRED · Geo-AI decision platform for Algeria", "Score any site in Algeria's 69 wilayas for solar, wind and water resources, get a recommended green project and a budget estimate, in English, French and Arabic."],
+      home: ["MAWRED · AI decision-support platform for Algeria", "Score any site in Algeria's 69 wilayas for solar, wind and water resources, get a recommended green project and a budget estimate, in English, French and Arabic."],
       about: ["About MAWRED", "Why MAWRED exists: one screen to decide where Algeria's resources should go, linked to the national renewable and Barrage Vert programmes."],
       data: ["Data & sources · MAWRED", "Where MAWRED's data comes from, how often it updates, and its honest limits."],
       useCases: ["Use cases · MAWRED", "Three typical analyses: Sahara solar in Adrar, water and solar in the Ghardaïa oases, agrivoltaics in Biskra."],
@@ -45,7 +45,7 @@ export const SITE = {
       notFound: ["Page not found · MAWRED", "This page does not exist."],
     },
     home: {
-      eyebrow: "Geo-AI decision platform · Algeria",
+      eyebrow: "AI decision-support platform · Algeria",
       title: "Know what every place in Algeria can give.",
       tagline:
         "Pick any point in the 69 wilayas. MAWRED reads live climate data, scores its solar, wind and water resources, recommends the best green project and estimates what your budget would deliver.",
@@ -89,9 +89,9 @@ export const SITE = {
       head: ["Source", "Used for", "Updates"],
       sources: [
         ["Open-Meteo", "Current conditions, last 2 days and 3-day forecast: temperature, radiation, wind at 100 m, humidity, precipitation, soil moisture, evapotranspiration", "Current conditions every 15 minutes; read live at every analysis and re-read every 10 minutes while the map is open"],
-        ["Open-Meteo Air Quality (CAMS)", "Saharan dust: aerosol optical depth, which lowers solar output", "Hourly; read live"],
+        ["Open-Meteo Air Quality (CAMS)", "Saharan dust in the air, which lowers solar output", "Hourly; read live"],
         ["AI planning assistant", "Designs the suggested project, writes the plan and answers questions about it from the live facts", "At each new analysis (results reused for 6 hours, daily usage limit)"],
-        ["NASA POWER", "Long-term solar and wind climatology (backend)", "Multi-year averages; stable"],
+        ["NASA POWER", "Long-term solar and wind averages (MAWRED server)", "Multi-year averages; stable"],
         ["OpenStreetMap Nominatim", "Place and wilaya names; the “search other places” option", "Live lookup; community-edited map data"],
         ["Esri World Hillshade / Light Gray Canvas", "Basemap tiles", "Maintained by the provider"],
         ["geoBoundaries ADM3 (OpenStreetMap 2021)", "Commune boundaries, merged into the 69 wilayas", "Fixed snapshot (2021)"],
@@ -100,8 +100,8 @@ export const SITE = {
       ],
       limitsTitle: "Honest limits",
       limits: [
-        "Scores come from a 5-day window and current conditions (plus long-term climatology on the backend): they are screening indicators, not bankable resource assessments.",
-        "Map layers are static reference positions. Only the dams are checked to the exact coordinate; the aquifer outline, transfer route and desalination plants are approximate. The “Ministry plug-in” layer (L3) only holds an illustrative grid line and two sample points until real ministry data is loaded.",
+        "Scores come from the last 2 days, the 3-day forecast and current conditions, plus long-term averages: they are early indicators, not detailed resource studies.",
+        "Map layers are static reference positions. Only the dams are checked to the exact coordinate; the aquifer outline, transfer route and desalination plants are approximate. The “Ministry data (examples)” layer only holds an illustrative grid line and two sample points until real ministry data is loaded.",
         "The suggested project and the assistant's answers are written by AI from the live facts and can contain mistakes; scores and budget figures are always computed by formulas.",
         "The budget simulator uses fixed average costs, capacity factors and tariffs; real costs depend on the site, the technology and the supplier.",
         "When the assistant shows other places for a project, it compares the 69 wilaya capitals from live data; each circle (about 40 km) marks an area to study, not an exact site.",
@@ -122,12 +122,12 @@ export const SITE = {
     faq: {
       title: "Frequently asked questions",
       items: [
-        ["What is MAWRED?", "A Geo-AI decision-support platform that scores any place in Algeria for solar, wind and water resources, recommends a green project and estimates what a budget would deliver."],
+        ["What is MAWRED?", "An AI decision-support platform that scores any place in Algeria for solar, wind and water resources, recommends a green project and estimates what a budget would deliver."],
         ["What can the project assistant do?", "It answers your questions about the suggested project and the analysed place, within MAWRED's topics (renewable energy, water, land and the sites on the map). If you ask where else the project could be done, it circles the best-fitting places on the map. The conversation is kept only while the tab is open."],
         ["Where does the data come from?", "Live weather and forecasts from Open-Meteo, Saharan dust from Open-Meteo Air Quality (CAMS), long-term climatology from NASA POWER, names from OpenStreetMap, and boundaries from geoBoundaries and the Journal officiel."],
-        ["How accurate is it?", "It is a pre-feasibility screening tool. Use it to compare and shortlist sites, then confirm with field surveys before investing."],
+        ["How accurate is it?", "It is a first-assessment tool. Use it to compare and shortlist sites, then confirm with field studies before investing."],
         ["Why 69 wilayas?", "Law 26-06 of 4 April 2026 created 11 new wilayas (codes 59 to 69). MAWRED uses this division everywhere."],
-        ["Can I share an analysis?", "Yes. The map's address (with lat, lon and lang, and b_lat, b_lon in compare mode) reopens the same analysis. Use the “Copy link” button."],
+        ["Can I share an analysis?", "Yes. Use the “Copy link” button: the link reopens the same analysis, including both places in compare mode and the chosen language."],
         ["Which languages are available?", "English, French and Arabic, with full right-to-left layout in Arabic, including the PDF report."],
         ["What happens without internet?", "MAWRED shows a short “No internet connection” message and comes back by itself when the connection returns. It never shows stored or invented values. If only the MAWRED server is down, the browser computes the scores itself from live data."],
       ],
@@ -153,14 +153,14 @@ export const SITE = {
       skip: "Aller au contenu",
     },
     footer: {
-      tagline: "MAWRED (مورد, « ressource ») : une plateforme Geo-IA d'aide à la décision pour les 69 wilayas d'Algérie.",
+      tagline: "MAWRED (مورد, « ressource ») : une plateforme d'aide à la décision par l'IA pour les 69 wilayas d'Algérie.",
       sourcesTitle: "Sources de données",
       sources: "Open-Meteo · NASA POWER · OpenStreetMap Nominatim · Esri · geoBoundaries · Journal officiel (Loi 26-06)",
       disclaimer:
-        "Outil de pré-faisabilité. Les scores et estimations sont des indicateurs de présélection, pas des études bancables : à confirmer par des études de terrain avant tout investissement.",
+        "Outil de première évaluation. Les scores et estimations sont des indicateurs préliminaires, pas des études de faisabilité détaillées : à confirmer par des études de terrain avant tout investissement.",
     },
     meta: {
-      home: ["MAWRED · Plateforme Geo-IA d'aide à la décision pour l'Algérie", "Évaluez n'importe quel site des 69 wilayas (solaire, éolien, eau), obtenez un projet vert recommandé et une estimation budgétaire, en français, anglais et arabe."],
+      home: ["MAWRED · Plateforme d'aide à la décision par l'IA pour l'Algérie", "Évaluez n'importe quel site des 69 wilayas (solaire, éolien, eau), obtenez un projet vert recommandé et une estimation budgétaire, en français, anglais et arabe."],
       about: ["À propos de MAWRED", "Pourquoi MAWRED : un seul écran pour décider où orienter les ressources de l'Algérie, en lien avec les programmes nationaux."],
       data: ["Données & sources · MAWRED", "D'où viennent les données de MAWRED, leur fréquence de mise à jour et leurs limites."],
       useCases: ["Cas d'usage · MAWRED", "Trois analyses types : solaire saharien à Adrar, eau et solaire dans les oasis de Ghardaïa, agrivoltaïsme à Biskra."],
@@ -168,7 +168,7 @@ export const SITE = {
       notFound: ["Page introuvable · MAWRED", "Cette page n'existe pas."],
     },
     home: {
-      eyebrow: "Plateforme Geo-IA d'aide à la décision · Algérie",
+      eyebrow: "Plateforme d'aide à la décision par l'IA · Algérie",
       title: "Sachez ce que chaque lieu d'Algérie peut offrir.",
       tagline:
         "Choisissez n'importe quel point des 69 wilayas. MAWRED lit les données climatiques en direct, évalue le solaire, l'éolien et l'eau, recommande le meilleur projet vert et estime ce que votre budget permettrait.",
@@ -212,9 +212,9 @@ export const SITE = {
       head: ["Source", "Utilisation", "Mise à jour"],
       sources: [
         ["Open-Meteo", "Conditions actuelles, 2 derniers jours et prévision sur 3 jours : température, rayonnement, vent à 100 m, humidité, précipitations, humidité du sol, évapotranspiration", "Conditions actuelles toutes les 15 minutes ; lues à chaque analyse et relues toutes les 10 minutes quand la carte est ouverte"],
-        ["Open-Meteo Qualité de l'air (CAMS)", "Poussière saharienne : épaisseur optique des aérosols, qui réduit la production solaire", "Horaire ; lue en direct"],
+        ["Open-Meteo Qualité de l'air (CAMS)", "Poussière saharienne dans l'air, qui réduit la production solaire", "Horaire ; lue en direct"],
         ["Assistant de planification IA", "Conçoit le projet proposé, rédige le plan et répond aux questions à partir des faits en direct", "À chaque nouvelle analyse (résultats réutilisés 6 heures, usage plafonné chaque jour)"],
-        ["NASA POWER", "Climatologie solaire et éolienne de long terme (backend)", "Moyennes pluriannuelles ; stables"],
+        ["NASA POWER", "Moyennes solaires et éoliennes de long terme (serveur MAWRED)", "Moyennes pluriannuelles ; stables"],
         ["OpenStreetMap Nominatim", "Noms des lieux et des wilayas ; l'option « chercher d'autres lieux »", "Recherche en direct ; données cartographiques collaboratives"],
         ["Esri World Hillshade / Light Gray Canvas", "Fonds de carte", "Maintenus par le fournisseur"],
         ["geoBoundaries ADM3 (OpenStreetMap 2021)", "Limites communales, regroupées en 69 wilayas", "Instantané fixe (2021)"],
@@ -223,8 +223,8 @@ export const SITE = {
       ],
       limitsTitle: "Limites, en toute transparence",
       limits: [
-        "Les scores proviennent d'une fenêtre de 5 jours et des conditions actuelles (et d'une climatologie de long terme côté backend) : ce sont des indicateurs de présélection, pas des évaluations bancables de la ressource.",
-        "Les couches cartographiques sont des positions de référence statiques. Seuls les barrages sont vérifiés au point près ; le contour de l'aquifère, le tracé du transfert et les usines de dessalement sont approximatifs. La couche « Plug-in ministère » (L3) ne contient qu'une ligne électrique illustrative et deux points d'exemple tant que de vraies données ministérielles ne sont pas chargées.",
+        "Les scores proviennent des 2 derniers jours, des prévisions à 3 jours et des conditions actuelles, ainsi que de moyennes de long terme : ce sont des indicateurs préliminaires, pas des études détaillées de la ressource.",
+        "Les couches cartographiques sont des positions de référence statiques. Seuls les barrages sont vérifiés au point près ; le contour de l'aquifère, le tracé du transfert et les usines de dessalement sont approximatifs. La couche « Données des ministères (exemples) » ne contient qu'une ligne électrique illustrative et deux points d'exemple tant que de vraies données ministérielles ne sont pas chargées.",
         "Le projet proposé et les réponses de l'assistant sont rédigés par une IA à partir des faits en direct et peuvent contenir des erreurs ; les scores et les chiffres du budget sont toujours calculés par des formules.",
         "Le simulateur de budget utilise des coûts moyens, des facteurs de charge et des tarifs fixes ; les coûts réels dépendent du site, de la technologie et du fournisseur.",
         "Quand l'assistant montre d'autres lieux pour un projet, il compare les 69 chefs-lieux de wilaya à partir des données en direct ; chaque cercle (environ 40 km) indique une zone à étudier, pas un site précis.",
@@ -245,12 +245,12 @@ export const SITE = {
     faq: {
       title: "Questions fréquentes",
       items: [
-        ["Qu'est-ce que MAWRED ?", "Une plateforme Geo-IA d'aide à la décision qui évalue n'importe quel lieu d'Algérie (solaire, éolien, eau), recommande un projet vert et estime ce qu'un budget permettrait."],
+        ["Qu'est-ce que MAWRED ?", "Une plateforme d'aide à la décision par l'IA qui évalue n'importe quel lieu d'Algérie (solaire, éolien, eau), recommande un projet vert et estime ce qu'un budget permettrait."],
         ["Que peut faire l'assistant du projet ?", "Il répond à vos questions sur le projet proposé et le lieu analysé, dans les domaines de MAWRED (énergies renouvelables, eau, territoire et sites de la carte). Si vous demandez où ailleurs le projet pourrait se faire, il entoure sur la carte les lieux les plus adaptés. La conversation n'est conservée que tant que l'onglet est ouvert."],
         ["D'où viennent les données ?", "Météo et prévisions en direct d'Open-Meteo, poussières sahariennes d'Open-Meteo Air Quality (CAMS), climatologie NASA POWER, noms OpenStreetMap, limites geoBoundaries et Journal officiel."],
-        ["Quelle est la précision ?", "C'est un outil de présélection (pré-faisabilité). Utilisez-le pour comparer et retenir des sites, puis confirmez par des études de terrain avant d'investir."],
+        ["Quelle est la précision ?", "C'est un outil de première évaluation. Utilisez-le pour comparer et retenir des sites, puis confirmez par des études de terrain avant d'investir."],
         ["Pourquoi 69 wilayas ?", "La loi 26-06 du 4 avril 2026 a créé 11 nouvelles wilayas (codes 59 à 69). MAWRED utilise ce découpage partout."],
-        ["Puis-je partager une analyse ?", "Oui. L'adresse de la carte (avec lat, lon et lang, et b_lat, b_lon en mode comparaison) rouvre la même analyse. Utilisez le bouton « Copier le lien »."],
+        ["Puis-je partager une analyse ?", "Oui. Utilisez le bouton « Copier le lien » : le lien rouvre la même analyse, y compris les deux lieux en mode comparaison et la langue choisie."],
         ["Quelles langues sont disponibles ?", "Français, anglais et arabe, avec une mise en page de droite à gauche complète en arabe, y compris le rapport PDF."],
         ["Que se passe-t-il sans Internet ?", "MAWRED affiche un court message « Pas de connexion Internet » et revient tout seul quand la connexion revient. Il n'affiche jamais de valeurs stockées ou inventées. Si seul le serveur MAWRED est indisponible, le navigateur calcule lui-même les scores à partir des données en direct."],
       ],
@@ -276,14 +276,14 @@ export const SITE = {
       skip: "انتقل إلى المحتوى",
     },
     footer: {
-      tagline: "مورد (MAWRED): منصة قرار بالذكاء الاصطناعي الجغرافي لولايات الجزائر الـ 69.",
+      tagline: "مورد (MAWRED): منصة قرار بالذكاء الاصطناعي لولايات الجزائر الـ 69.",
       sourcesTitle: "مصادر البيانات",
       sources: "Open-Meteo · NASA POWER · OpenStreetMap Nominatim · Esri · geoBoundaries · الجريدة الرسمية (القانون 26-06)",
       disclaimer:
-        "أداة دراسة ما قبل الجدوى. الدرجات والتقديرات مؤشرات للفرز الأولي وليست دراسات قابلة للتمويل: يجب التأكد منها بدراسات ميدانية قبل أي استثمار.",
+        "أداة تقييم أولي. الدرجات والتقديرات مؤشرات أولية وليست دراسات جدوى مفصلة: يجب التأكد منها بدراسات ميدانية قبل أي استثمار.",
     },
     meta: {
-      home: ["مورد · منصة قرار بالذكاء الاصطناعي الجغرافي للجزائر", "قيّم أي موقع في ولايات الجزائر الـ 69 من حيث الطاقة الشمسية والرياح والمياه، واحصل على مشروع أخضر مقترح وتقدير للميزانية، بالعربية والفرنسية والإنجليزية."],
+      home: ["مورد · منصة قرار بالذكاء الاصطناعي للجزائر", "قيّم أي موقع في ولايات الجزائر الـ 69 من حيث الطاقة الشمسية والرياح والمياه، واحصل على مشروع أخضر مقترح وتقدير للميزانية، بالعربية والفرنسية والإنجليزية."],
       about: ["عن مورد", "لماذا مورد: شاشة واحدة لتحديد أين توجَّه موارد الجزائر، بالارتباط بالبرامج الوطنية."],
       data: ["البيانات والمصادر · مورد", "من أين تأتي بيانات مورد، وكم مرة تُحدَّث، وما حدودها."],
       useCases: ["حالات الاستخدام · مورد", "ثلاثة تحاليل نموذجية: الطاقة الشمسية في أدرار، المياه والطاقة الشمسية في واحات غرداية، الزراعة الكهروضوئية في بسكرة."],
@@ -291,7 +291,7 @@ export const SITE = {
       notFound: ["الصفحة غير موجودة · مورد", "هذه الصفحة غير موجودة."],
     },
     home: {
-      eyebrow: "منصة قرار بالذكاء الاصطناعي الجغرافي · الجزائر",
+      eyebrow: "منصة قرار بالذكاء الاصطناعي · الجزائر",
       title: "اعرف ما يمكن أن يقدّمه كل مكان في الجزائر.",
       tagline:
         "اختر أي نقطة في الولايات الـ 69. تقرأ مورد بيانات المناخ المباشرة، وتقيّم الطاقة الشمسية والرياح والمياه، وتقترح أفضل مشروع أخضر، وتقدّر ما يمكن أن تحققه ميزانيتك.",
@@ -335,9 +335,9 @@ export const SITE = {
       head: ["المصدر", "الاستخدام", "التحديث"],
       sources: [
         ["Open-Meteo", "الظروف الحالية وآخر يومين وتوقعات 3 أيام: الحرارة، الإشعاع، الرياح على 100 م، الرطوبة، التساقط، رطوبة التربة، التبخر-النتح", "الظروف الحالية كل 15 دقيقة؛ تُقرأ عند كل تحليل وتُعاد قراءتها كل 10 دقائق ما دامت الخريطة مفتوحة"],
-        ["Open-Meteo جودة الهواء (CAMS)", "الغبار الصحراوي: العمق البصري للهباء الجوي الذي يخفض الإنتاج الشمسي", "كل ساعة؛ قراءة مباشرة"],
+        ["Open-Meteo جودة الهواء (CAMS)", "الغبار الصحراوي في الجو، الذي يخفض الإنتاج الشمسي", "كل ساعة؛ قراءة مباشرة"],
         ["مساعد التخطيط بالذكاء الاصطناعي", "يصمّم المشروع المقترح ويكتب الخطة ويجيب عن الأسئلة انطلاقًا من المعطيات المباشرة", "عند كل تحليل جديد (تُعاد النتائج 6 ساعات، مع حد يومي للاستخدام)"],
-        ["NASA POWER", "مناخ الشمس والرياح طويل المدى (الخادم)", "متوسطات متعددة السنوات؛ ثابتة"],
+        ["NASA POWER", "متوسطات الشمس والرياح طويلة المدى (خادم مورد)", "متوسطات متعددة السنوات؛ ثابتة"],
         ["OpenStreetMap Nominatim", "أسماء الأماكن والولايات؛ خيار “البحث عن أماكن أخرى”", "بحث مباشر؛ بيانات خرائط تشاركية"],
         ["Esri World Hillshade / Light Gray Canvas", "خلفيات الخريطة", "يحدّثها المزوّد"],
         ["geoBoundaries ADM3 (OpenStreetMap 2021)", "حدود البلديات، مجمّعة في 69 ولاية", "لقطة ثابتة (2021)"],
@@ -346,8 +346,8 @@ export const SITE = {
       ],
       limitsTitle: "حدود بكل شفافية",
       limits: [
-        "تأتي الدرجات من نافذة 5 أيام ومن الظروف الحالية (ومن مناخ طويل المدى في الخادم): إنها مؤشرات فرز أولي، وليست تقييمات للمورد قابلة للتمويل.",
-        "طبقات الخريطة مواقع مرجعية ثابتة. السدود وحدها مُتحقَّق منها بدقة؛ أما حدود الخزان الجوفي ومسار التحويل ومحطات التحلية فتقريبية. وطبقة “إضافة الوزارات” (L3) لا تحتوي إلا على خط كهرباء توضيحي ونقطتين للمثال إلى أن تُحمَّل بيانات وزارية حقيقية.",
+        "تأتي الدرجات من آخر يومين وتوقعات 3 أيام والظروف الحالية، إضافة إلى متوسطات طويلة المدى: إنها مؤشرات أولية وليست دراسات مفصلة للمورد.",
+        "طبقات الخريطة مواقع مرجعية ثابتة. السدود وحدها مُتحقَّق منها بدقة؛ أما حدود الخزان الجوفي ومسار التحويل ومحطات التحلية فتقريبية. وطبقة “بيانات الوزارات (أمثلة)” لا تحتوي إلا على خط كهرباء توضيحي ونقطتين للمثال إلى أن تُحمَّل بيانات وزارية حقيقية.",
         "المشروع المقترح وإجابات المساعد يكتبها ذكاء اصطناعي انطلاقًا من المعطيات المباشرة وقد تتضمن أخطاء؛ أما الدرجات وأرقام الميزانية فتُحسب دائمًا بمعادلات.",
         "يستخدم محاكي الميزانية تكاليف متوسطة ومعاملات إنتاج وتعريفات ثابتة؛ والتكاليف الحقيقية تتوقف على الموقع والتقنية والمورِّد.",
         "عندما يعرض المساعد أماكن أخرى لمشروع ما، فإنه يقارن بين مقرات الولايات الـ69 انطلاقًا من بيانات مباشرة؛ وكل دائرة (نحو 40 كم) تشير إلى منطقة للدراسة وليس إلى موقع دقيق.",
@@ -368,12 +368,12 @@ export const SITE = {
     faq: {
       title: "الأسئلة الشائعة",
       items: [
-        ["ما هي مورد؟", "منصة لدعم القرار بالذكاء الاصطناعي الجغرافي، تقيّم أي مكان في الجزائر من حيث الطاقة الشمسية والرياح والمياه، وتقترح مشروعًا أخضر، وتقدّر ما يمكن أن تحققه ميزانية ما."],
+        ["ما هي مورد؟", "منصة لدعم القرار بالذكاء الاصطناعي، تقيّم أي مكان في الجزائر من حيث الطاقة الشمسية والرياح والمياه، وتقترح مشروعًا أخضر، وتقدّر ما يمكن أن تحققه ميزانية ما."],
         ["ماذا يستطيع مساعد المشروع أن يفعل؟", "يجيب عن أسئلتك حول المشروع المقترح والمكان المحلَّل، ضمن مجالات مورد (الطاقات المتجددة والمياه والأراضي ومواقع الخريطة). وإذا سألته أين يمكن إنجاز المشروع أيضًا، يحيط على الخريطة بالأماكن الأنسب. وتُحفظ المحادثة فقط ما دامت علامة التبويب مفتوحة."],
         ["من أين تأتي البيانات؟", "طقس وتوقعات مباشرة من Open-Meteo، والغبار الصحراوي من Open-Meteo Air Quality (CAMS)، ومناخ طويل المدى من NASA POWER، وأسماء من OpenStreetMap، وحدود من geoBoundaries والجريدة الرسمية."],
-        ["ما مدى دقتها؟", "إنها أداة فرز أولي (ما قبل الجدوى). استخدمها لمقارنة المواقع وانتقائها، ثم تأكد بدراسات ميدانية قبل الاستثمار."],
+        ["ما مدى دقتها؟", "إنها أداة تقييم أولي. استخدمها لمقارنة المواقع وانتقائها، ثم تأكد بدراسات ميدانية قبل الاستثمار."],
         ["لماذا 69 ولاية؟", "أنشأ القانون 26-06 المؤرخ في 4 أفريل 2026 إحدى عشرة ولاية جديدة (الرموز من 59 إلى 69). تعتمد مورد هذا التقسيم في كل مكان."],
-        ["هل يمكنني مشاركة تحليل؟", "نعم. عنوان الخريطة (مع lat وlon وlang، وb_lat وb_lon في وضع المقارنة) يعيد فتح التحليل نفسه. استخدم زر “نسخ الرابط”."],
+        ["هل يمكنني مشاركة تحليل؟", "نعم. استخدم زر “نسخ الرابط”: يعيد الرابط فتح التحليل نفسه، بما في ذلك المكانين في وضع المقارنة واللغة المختارة."],
         ["ما اللغات المتاحة؟", "العربية والفرنسية والإنجليزية، مع اتجاه كامل من اليمين إلى اليسار بالعربية، بما في ذلك تقرير PDF."],
         ["ماذا يحدث دون إنترنت؟", "تعرض مورد رسالة قصيرة “لا يوجد اتصال بالإنترنت” وتعود تلقائيًا عند عودة الاتصال. ولا تعرض أبدًا قيمًا مخزّنة أو مختلقة. وإذا تعطّل خادم مورد وحده، يحسب المتصفح الدرجات بنفسه من بيانات مباشرة."],
       ],

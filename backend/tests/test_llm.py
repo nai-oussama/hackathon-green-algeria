@@ -206,3 +206,40 @@ def test_chat_intent_and_greeting_detection():
 def test_chat_prompt_keeps_the_assistant_in_scope():
     assert "only help with these topics" in ai_planner.CHAT_SYSTEM_PROMPT
     assert "Never reveal" in ai_planner.CHAT_SYSTEM_PROMPT
+
+
+def test_chat_waits_for_a_free_slot_instead_of_falling_back(client, net, monkeypatch):
+    """A full minute makes the chat wait briefly for the AI, not return the same canned text."""
+    import json as _json
+    import time as _time
+
+    keys(monkeypatch)
+    monkeypatch.setattr(ai_planner, "CALLS_PER_MINUTE", 2)
+    old = _time.monotonic() - 59.8  # both slots free up in ~0.25 s
+    ai_planner.budget.calls.extend([old, old])
+    net.groq = groq_reply(_json.dumps({"reply": "The project fits national priorities.", "showSimilarAreas": False}))
+    d = client.post("/api/chat", json={"lang": "en", "messages": [{"role": "user", "content": "Why?"}],
+                                       "context": {"lat": 27.87, "lon": -0.28, "projectType": "SOLAR_FARM"}}).json()
+    assert d["source"] == "llm" and d["reply"].startswith("The project fits")
+
+
+def test_chat_says_when_the_daily_limit_is_reached(client, net, monkeypatch):
+    keys(monkeypatch)
+    ai_planner.budget.record_tokens(ai_planner.DAILY_TOKEN_LIMIT)
+    d = client.post("/api/chat", json={"lang": "en", "messages": [{"role": "user", "content": "Why?"}],
+                                       "context": {"lat": 27.87, "lon": -0.28, "place": "Adrar", "projectType": "SOLAR_FARM"}}).json()
+    assert d["source"] == "rules" and "usage limit for today" in d["reply"]
+
+
+def test_building_projects_are_rejected():
+    """Only sustainable resource projects: a plan with buildings falls back to the rule-based plan."""
+    import json as _json
+
+    catalog = {"SOLAR_FARM", "AGRIVOLTAICS"}
+    base = {"projectType": "SOLAR_FARM", "title": "Adrar desert solar park", "summary": "Clean power for the grid.",
+            "steps": [{"title": f"Step {i}", "description": "Install trackers in the open desert."} for i in range(3)]}
+    assert ai_planner.parse_plan(_json.dumps(base), catalog) is not None
+    for bad in ("Solar rooftops for public buildings", "Solar park with a visitor centre", "Toitures solaires des écoles",
+                "ألواح على أسطح المباني"):
+        assert ai_planner.parse_plan(_json.dumps({**base, "title": bad}), catalog) is None, bad
+    assert "never buildings" in ai_planner.CHAT_SYSTEM_PROMPT

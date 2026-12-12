@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Lang = Literal["en", "fr", "ar"]
 EcoZone = Literal["coastal_tell", "high_plateaus", "saharan_oasis", "deep_sahara"]
-ProjectType = Literal["SOLAR_FARM", "AGRIVOLTAICS", "WIND_FARM", "URBAN_ROOFTOP", "GREEN_DAM", "SOLAR_DESALINATION"]
+ProjectType = Literal["SOLAR_FARM", "AGRIVOLTAICS", "WIND_FARM", "GREEN_DAM", "SOLAR_DESALINATION"]
 Tone = Literal["info", "good", "warning", "alert"]
 
 # Algeria bounding box (with a small margin for border clicks).

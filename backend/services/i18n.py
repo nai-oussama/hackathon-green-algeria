@@ -17,7 +17,6 @@ TECH_LABELS: dict[str, dict[str, str]] = {
     "SOLAR_FARM": {"en": "Utility-scale solar PV (single-axis trackers)", "fr": "Centrale PV au sol (trackers mono-axe)", "ar": "محطة طاقة شمسية كهروضوئية كبرى (متتبعات أحادية المحور)"},
     "AGRIVOLTAICS": {"en": "Agrivoltaics (elevated PV + drip-irrigated crops)", "fr": "Agrivoltaïsme (PV surélevé + cultures en goutte-à-goutte)", "ar": "الزراعة الكهروضوئية (ألواح مرتفعة + ري بالتقطير)"},
     "WIND_FARM": {"en": "Onshore wind farm (4 MW class turbines)", "fr": "Parc éolien terrestre (turbines classe 4 MW)", "ar": "مزرعة رياح برية (توربينات من فئة 4 ميغاواط)"},
-    "URBAN_ROOFTOP": {"en": "Urban solar: rooftops and car-park canopies", "fr": "Solaire urbain : toitures et ombrières de parkings", "ar": "الطاقة الشمسية الحضرية: الأسطح ومظلات مواقف السيارات"},
     "GREEN_DAM": {"en": "Barrage Vert restoration with solar pumping", "fr": "Restauration du Barrage Vert avec pompage solaire", "ar": "إعادة تأهيل السد الأخضر بالضخ الشمسي"},
     "SOLAR_DESALINATION": {"en": "Solar-powered seawater desalination (SWRO)", "fr": "Dessalement d'eau de mer alimenté au solaire (OI)", "ar": "تحلية مياه البحر بالطاقة الشمسية (تناضح عكسي)"},
 }
@@ -52,7 +51,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             "steps": [
                 ("Resource & land qualification", "Run a 12-month ground irradiance campaign (pyranometers + soiling station) and secure state land through the wilaya Domains directorate."),
                 ("Tender & financing", "Launch a Sonelgaz/SKTM EPC tender for bifacial single-axis tracking PV with robotic dry cleaning against sand; target 70% local content."),
-                ("Construction & grid connection", "Build in phased 20 MW blocks and connect to the nearest Sonelgaz HV substation; train local technicians from the wilaya's vocational centres."),
+                ("Construction & grid connection", "Build in phased 20 MW blocks and connect to the nearest Sonelgaz HV substation; train local technicians from the wilaya."),
                 ("Scale-up & storage", "Add battery storage for the evening peak and extend capacity to meet the {year} target under CEREFE monitoring."),
             ],
         },
@@ -64,7 +63,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             "steps": [
                 ("Qualification du gisement et du foncier", "Mener une campagne de mesure d'irradiation de 12 mois (pyranomètres + station d'encrassement) et sécuriser le foncier auprès de la direction des Domaines de la wilaya."),
                 ("Appel d'offres et financement", "Lancer un appel d'offres EPC Sonelgaz/SKTM pour du PV bifacial sur trackers avec nettoyage robotisé à sec contre le sable ; viser 70 % d'intégration locale."),
-                ("Construction et raccordement", "Construire par tranches de 20 MW et raccorder au poste HT Sonelgaz le plus proche ; former des techniciens locaux dans les centres de formation professionnelle de la wilaya."),
+                ("Construction et raccordement", "Construire par tranches de 20 MW et raccorder au poste HT Sonelgaz le plus proche ; former des techniciens locaux de la wilaya."),
                 ("Extension et stockage", "Ajouter du stockage par batteries pour la pointe du soir et étendre la capacité pour atteindre l'objectif {year} sous le suivi du CEREFE."),
             ],
         },
@@ -76,7 +75,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             "steps": [
                 ("تأهيل المورد الشمسي والعقار", "إجراء حملة قياس للإشعاع الشمسي لمدة 12 شهرًا (أجهزة قياس الإشعاع ومحطة لرصد الاتساخ) وتأمين العقار لدى مديرية أملاك الدولة للولاية."),
                 ("المناقصة والتمويل", "إطلاق مناقصة إنجاز (EPC) من طرف سونلغاز/SKTM لألواح ثنائية الوجه على متتبعات مع تنظيف آلي جاف ضد الرمال، مع استهداف نسبة إدماج محلي تبلغ 70%."),
-                ("الإنجاز والربط بالشبكة", "الإنجاز على مراحل بوحدات قدرتها 20 ميغاواط والربط بأقرب محطة تحويل للتوتر العالي تابعة لسونلغاز، مع تكوين تقنيين محليين في مراكز التكوين المهني بالولاية."),
+                ("الإنجاز والربط بالشبكة", "الإنجاز على مراحل بوحدات قدرتها 20 ميغاواط والربط بأقرب محطة تحويل للتوتر العالي تابعة لسونلغاز، مع تكوين تقنيين محليين من الولاية."),
                 ("التوسيع والتخزين", "إضافة بطاريات تخزين لتغطية ذروة الاستهلاك المسائية وتوسيع القدرة لبلوغ هدف {year} تحت متابعة محافظة الطاقات المتجددة."),
             ],
         },
@@ -126,7 +125,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             "agency": "Sonelgaz, with CDER wind-atlas support and CEREFE",
             "theme": "Wind diversification of the energy mix",
             "steps": [
-                ("Wind resource audit", "Erect a 100 m met mast plus LiDAR for a 12-month bankable wind campaign, cross-checked with the CDER national wind atlas."),
+                ("Wind resource audit", "Erect a 100 m met mast plus LiDAR for a 12-month wind measurement campaign, cross-checked with the CDER national wind atlas."),
                 ("Micro-siting & permits", "Micro-site 4 MW class turbines away from dunes, oasis palm groves and migratory bird corridors; complete the environmental impact study."),
                 ("Construction & substation", "Build the turbines with sand-sealed nacelles, connect to the nearest Sonelgaz substation and pair with battery storage."),
                 ("Hybrid wind-solar hub", "Hybridise with PV to flatten the daily profile and reach the {year} capacity target."),
@@ -138,7 +137,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             "agency": "Sonelgaz, avec l'atlas éolien du CDER et le CEREFE",
             "theme": "Diversification éolienne du mix énergétique",
             "steps": [
-                ("Audit du gisement éolien", "Installer un mât de mesure de 100 m et un LiDAR pour une campagne de vent bancable de 12 mois, recoupée avec l'atlas éolien national du CDER."),
+                ("Audit du gisement éolien", "Installer un mât de mesure de 100 m et un LiDAR pour une campagne de mesure du vent de 12 mois, recoupée avec l'atlas éolien national du CDER."),
                 ("Micro-implantation et permis", "Implanter des turbines de classe 4 MW à l'écart des dunes, des palmeraies et des couloirs d'oiseaux migrateurs ; réaliser l'étude d'impact environnemental."),
                 ("Construction et poste source", "Construire avec des nacelles étanches au sable, raccorder au poste Sonelgaz le plus proche et coupler à un stockage par batteries."),
                 ("Pôle hybride éolien-solaire", "Hybrider avec du PV pour lisser le profil journalier et atteindre l'objectif de capacité {year}."),
@@ -157,48 +156,10 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
             ],
         },
     },
-    "URBAN_ROOFTOP": {
-        "en": {
-            "title": "Solar canopies and rooftops for {wilaya}'s public buildings",
-            "summary": "{place} is a dense urban area with little free land, so the sun is harvested where people already are: on the roofs of schools, hospitals and administrations, and on shade canopies over public car parks. {capacity} MW can supply about {homes} households and relieve the summer peak on the Sonelgaz grid.",
-            "agency": "APC & wilaya, Sonelgaz Distribution and APRUE",
-            "theme": "Urban solar",
-            "steps": [
-                ("Roof and car-park survey", "Map public roofs and car parks with drone imagery and check structures and grid connection points."),
-                ("Public buildings first", "Install rooftop PV with net metering on schools, hospitals and APC buildings."),
-                ("Car-park shade canopies", "Build solar canopies over public car parks: shade in summer, power for public lighting and EV charging."),
-                ("Neighbourhood scale-up", "Extend to AADL housing estates and covered markets through green credit with public banks by {year}."),
-            ],
-        },
-        "fr": {
-            "title": "Ombrières et toitures solaires pour les bâtiments publics de {wilaya}",
-            "summary": "{place} est une zone urbaine dense avec peu de foncier libre : le soleil est donc capté là où se trouvent déjà les habitants, sur les toits des écoles, hôpitaux et administrations, et sur des ombrières au-dessus des parkings publics. {capacity} MW peuvent alimenter environ {homes} foyers et soulager la pointe estivale du réseau Sonelgaz.",
-            "agency": "APC et wilaya, Sonelgaz Distribution et APRUE",
-            "theme": "Solaire urbain",
-            "steps": [
-                ("Relevé des toitures et parkings", "Cartographier les toitures et parkings publics par drone et vérifier les structures et points de raccordement."),
-                ("Bâtiments publics d'abord", "Installer du PV en toiture avec comptage net sur les écoles, hôpitaux et sièges d'APC."),
-                ("Ombrières de parkings", "Construire des ombrières solaires sur les parkings publics : ombre en été, électricité pour l'éclairage public et la recharge des véhicules électriques."),
-                ("Extension aux quartiers", "Étendre aux cités AADL et aux marchés couverts grâce au crédit vert des banques publiques d'ici {year}."),
-            ],
-        },
-        "ar": {
-            "title": "مظلات وأسطح شمسية للمباني العمومية في ولاية {wilaya}",
-            "summary": "تُعد {place} منطقة حضرية كثيفة قليلة العقار الشاغر، لذلك تُستغل الشمس حيث يوجد الناس أصلًا: على أسطح المدارس والمستشفيات والإدارات، وعلى مظلات فوق مواقف السيارات العمومية. يمكن لـ {capacity} ميغاواط تزويد نحو {homes} أسرة وتخفيف ذروة الصيف على شبكة سونلغاز.",
-            "agency": "المجلس الشعبي البلدي والولاية، سونلغاز للتوزيع والوكالة الوطنية لترقية وترشيد استعمال الطاقة (APRUE)",
-            "theme": "الطاقة الشمسية الحضرية",
-            "steps": [
-                ("مسح الأسطح ومواقف السيارات", "مسح الأسطح ومواقف السيارات العمومية بالطائرات المسيّرة والتحقق من الهياكل ونقاط الربط بالشبكة."),
-                ("المباني العمومية أولًا", "تركيب ألواح شمسية بنظام القياس الصافي على المدارس والمستشفيات ومقرات البلديات."),
-                ("مظلات شمسية لمواقف السيارات", "إنجاز مظلات شمسية فوق مواقف السيارات العمومية: ظل في الصيف وكهرباء للإنارة العمومية وشحن السيارات الكهربائية."),
-                ("التوسيع إلى الأحياء", "التوسيع إلى أحياء عدل والأسواق المغطاة عبر القرض الأخضر مع البنوك العمومية في أفق {year}."),
-            ],
-        },
-    },
     "GREEN_DAM": {
         "en": {
             "title": "Barrage Vert restoration & aquifer recharge for {wilaya}",
-            "summary": "{place} lies in the steppe belt of the Barrage Vert (Green Dam), Algeria's 1,500 km shield against desertification. With a water shield of {water}/100, the priority is restoring degraded rangeland with drought-tolerant trees irrigated by solar pumps, while recharging the aquifer through small water-spreading structures.",
+            "summary": "{place} lies in the steppe belt of the Barrage Vert (Green Dam), Algeria's 1,500 km barrier against desertification. With a water score of {water}/100, the priority is restoring degraded rangeland with drought-tolerant trees irrigated by solar pumps, while recharging the aquifer through small water-spreading structures.",
             "agency": "Direction Générale des Forêts (DGF) – Barrage Vert programme, with ANRH",
             "theme": "Anti-desertification & aquifer recharge",
             "steps": [
@@ -210,7 +171,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
         },
         "fr": {
             "title": "Restauration du Barrage Vert et recharge des nappes pour {wilaya}",
-            "summary": "{place} se trouve dans la ceinture steppique du Barrage Vert, le bouclier de 1 500 km de l'Algérie contre la désertification. Avec un bouclier hydrique de {water}/100, la priorité est de restaurer les parcours dégradés avec des essences résistantes à la sécheresse irriguées par pompage solaire, tout en rechargeant la nappe par de petits ouvrages d'épandage.",
+            "summary": "{place} se trouve dans la ceinture steppique du Barrage Vert, la barrière de 1 500 km de l'Algérie contre la désertification. Avec un score eau de {water}/100, la priorité est de restaurer les parcours dégradés avec des essences résistantes à la sécheresse irriguées par pompage solaire, tout en rechargeant la nappe par de petits ouvrages d'épandage.",
             "agency": "Direction Générale des Forêts (DGF) – programme Barrage Vert, avec l'ANRH",
             "theme": "Lutte contre la désertification et recharge des nappes",
             "steps": [
@@ -222,7 +183,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
         },
         "ar": {
             "title": "إعادة تأهيل السد الأخضر وتغذية الطبقات المائية في ولاية {wilaya}",
-            "summary": "تقع منطقة {place} في الحزام السهبي للسد الأخضر، الدرع الجزائري الممتد على 1500 كم لمكافحة التصحر. ومع مؤشر حماية مائية يبلغ {water}/100، تتمثل الأولوية في إعادة تأهيل المراعي المتدهورة بأشجار مقاومة للجفاف تُسقى بالضخ الشمسي، مع تغذية الطبقة المائية عبر منشآت صغيرة لنشر المياه.",
+            "summary": "تقع منطقة {place} في الحزام السهبي للسد الأخضر، الحاجز الجزائري الممتد على 1500 كم لمكافحة التصحر. ومع درجة مياه تبلغ {water}/100، تتمثل الأولوية في إعادة تأهيل المراعي المتدهورة بأشجار مقاومة للجفاف تُسقى بالضخ الشمسي، مع تغذية الطبقة المائية عبر منشآت صغيرة لنشر المياه.",
             "agency": "المديرية العامة للغابات (DGF) – برنامج السد الأخضر، بالتنسيق مع الوكالة الوطنية للموارد المائية (ANRH)",
             "theme": "مكافحة التصحر وتغذية الطبقات المائية",
             "steps": [
@@ -236,7 +197,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
     "SOLAR_DESALINATION": {
         "en": {
             "title": "Solar-powered desalination for {wilaya}",
-            "summary": "{place} is a coastal wilaya under growing water stress (water shield {water}/100) after successive droughts. Pairing a {capacity} MW solar plant with reverse-osmosis seawater desalination secures drinking water while cutting the gas burned by existing desalination plants.",
+            "summary": "{place} is a coastal wilaya under growing water stress (water score {water}/100) after successive droughts. Pairing a {capacity} MW solar plant with reverse-osmosis seawater desalination secures drinking water while cutting the gas burned by existing desalination plants.",
             "agency": "Ministry of Water Resources, AEC & ADE, with Sonelgaz",
             "theme": "Coastal water security",
             "steps": [
@@ -248,7 +209,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
         },
         "fr": {
             "title": "Dessalement alimenté au solaire pour {wilaya}",
-            "summary": "{place} est une wilaya côtière soumise à un stress hydrique croissant (bouclier hydrique {water}/100) après des sécheresses successives. Coupler une centrale solaire de {capacity} MW à une station de dessalement par osmose inverse sécurise l'eau potable tout en réduisant le gaz brûlé par les stations existantes.",
+            "summary": "{place} est une wilaya côtière soumise à un stress hydrique croissant (score eau {water}/100) après des sécheresses successives. Coupler une centrale solaire de {capacity} MW à une station de dessalement par osmose inverse sécurise l'eau potable tout en réduisant le gaz brûlé par les stations existantes.",
             "agency": "Ministère des Ressources en Eau, AEC et ADE, avec Sonelgaz",
             "theme": "Sécurité hydrique côtière",
             "steps": [
@@ -260,7 +221,7 @@ PLANS: dict[str, dict[str, dict[str, Any]]] = {
         },
         "ar": {
             "title": "تحلية مياه البحر بالطاقة الشمسية في ولاية {wilaya}",
-            "summary": "تُعد {place} ولاية ساحلية تعاني إجهادًا مائيًا متزايدًا (مؤشر الحماية المائية {water}/100) بعد موجات جفاف متتالية. ويضمن ربط محطة شمسية بقدرة {capacity} ميغاواط بمحطة لتحلية مياه البحر بالتناضح العكسي تأمين مياه الشرب مع تقليص الغاز المستهلك في محطات التحلية الحالية.",
+            "summary": "تُعد {place} ولاية ساحلية تعاني إجهادًا مائيًا متزايدًا (درجة المياه {water}/100) بعد موجات جفاف متتالية. ويضمن ربط محطة شمسية بقدرة {capacity} ميغاواط بمحطة لتحلية مياه البحر بالتناضح العكسي تأمين مياه الشرب مع تقليص الغاز المستهلك في محطات التحلية الحالية.",
             "agency": "وزارة الري، الشركة الجزائرية للطاقة (AEC) والجزائرية للمياه (ADE)، بالتنسيق مع سونلغاز",
             "theme": "الأمن المائي الساحلي",
             "steps": [
@@ -298,14 +259,14 @@ CONTEXT: dict[str, dict[str, str]] = {
         "ar": "داخل حزام السد الأخضر: مؤهل للاستفادة من التمويل الوطني لإعادة التشجير لدى المديرية العامة للغابات.",
     },
     "water_stress": {
-        "en": "ANRH water stress (shield {water}/100): favour dry panel cleaning, drip irrigation and metered withdrawals.",
-        "fr": "Stress hydrique ANRH (bouclier {water}/100) : privilégier le nettoyage à sec, le goutte-à-goutte et les prélèvements comptés.",
-        "ar": "إجهاد مائي حسب الوكالة الوطنية للموارد المائية (مؤشر {water}/100): يُفضَّل التنظيف الجاف للألواح والري بالتقطير وعدّ الكميات المسحوبة.",
+        "en": "ANRH water stress (water score {water}/100): favour dry panel cleaning, drip irrigation and metered withdrawals.",
+        "fr": "Stress hydrique ANRH (score eau {water}/100) : privilégier le nettoyage à sec, le goutte-à-goutte et les prélèvements comptés.",
+        "ar": "إجهاد مائي حسب الوكالة الوطنية للموارد المائية (درجة المياه {water}/100): يُفضَّل التنظيف الجاف للألواح والري بالتقطير وعدّ الكميات المسحوبة.",
     },
     "water_ok": {
-        "en": "Water outlook acceptable (shield {water}/100). Register any withdrawal with ANRH.",
-        "fr": "Situation hydrique acceptable (bouclier {water}/100). Déclarer tout prélèvement à l'ANRH.",
-        "ar": "الوضع المائي مقبول (مؤشر {water}/100). يجب التصريح بأي سحب لدى الوكالة الوطنية للموارد المائية.",
+        "en": "Water outlook acceptable (water score {water}/100). Register any withdrawal with ANRH.",
+        "fr": "Situation hydrique acceptable (score eau {water}/100). Déclarer tout prélèvement à l'ANRH.",
+        "ar": "الوضع المائي مقبول (درجة المياه {water}/100). يجب التصريح بأي سحب لدى الوكالة الوطنية للموارد المائية.",
     },
     "heat_derate": {
         "en": "Extreme heat ({temp} °C): PV output derated by thermal losses — specify high-temperature modules and wider row spacing.",
@@ -406,10 +367,20 @@ CHAT: dict[str, dict[str, str]] = {
         "fr": "Bonjour. Je suis l'assistant de MAWRED, au service des décideurs publics. En quoi puis-je vous être utile concernant {project} ?",
         "ar": "مرحبًا بكم. أنا مساعد منصة مورد في خدمة صنّاع القرار العمومي. كيف يمكنني إفادتكم بخصوص {project}؟",
     },
+    "busy": {
+        "en": "The detailed answer service is busy for a moment; please ask your question again in a few seconds.",
+        "fr": "Le service de réponses détaillées est occupé pour un instant ; je vous invite à reposer votre question dans quelques secondes.",
+        "ar": "خدمة الإجابات المفصلة مشغولة للحظة؛ نرجو إعادة طرح سؤالكم بعد بضع ثوانٍ.",
+    },
+    "limit": {
+        "en": "The detailed answer service has reached its usage limit for today; it will be available again tomorrow. You can still ask in which other wilayas this project could be carried out.",
+        "fr": "Le service de réponses détaillées a atteint sa limite d'utilisation pour aujourd'hui ; il sera de nouveau disponible demain. Vous pouvez toujours demander dans quelles autres wilayas ce projet pourrait être réalisé.",
+        "ar": "بلغت خدمة الإجابات المفصلة حدّ الاستعمال لهذا اليوم، وستكون متاحة مجددًا غدًا. ويمكنكم مع ذلك السؤال عن الولايات الأخرى التي يمكن إنجاز هذا المشروع فيها.",
+    },
     "info": {
-        "en": "For {place}, the recommended project is {project}. The live scores are: solar {solar}, wind {wind} and water {water} out of 100. The detailed answer service is temporarily busy; please ask again in a moment, or ask in which other wilayas this project could be carried out.",
-        "fr": "Pour {place}, le projet recommandé est {project}. Les scores en direct sont : solaire {solar}, éolien {wind} et eau {water} sur 100. Le service de réponses détaillées est momentanément occupé ; je vous invite à reposer votre question dans un instant, ou à demander dans quelles autres wilayas ce projet pourrait être réalisé.",
-        "ar": "بالنسبة إلى {place}، المشروع الموصى به هو {project}. الدرجات المباشرة: الشمس {solar} والرياح {wind} والمياه {water} من 100. خدمة الإجابات المفصلة مشغولة مؤقتًا؛ نرجو إعادة طرح سؤالكم بعد لحظة، أو السؤال عن الولايات الأخرى التي يمكن إنجاز هذا المشروع فيها.",
+        "en": "For {place}, the recommended project is {project}. The live scores are: solar {solar}, wind {wind} and water {water} out of 100. {status}",
+        "fr": "Pour {place}, le projet recommandé est {project}. Les scores en direct sont : solaire {solar}, éolien {wind} et eau {water} sur 100. {status}",
+        "ar": "بالنسبة إلى {place}، المشروع الموصى به هو {project}. الدرجات المباشرة: الشمس {solar} والرياح {wind} والمياه {water} من 100. {status}",
     },
 }
 
@@ -436,7 +407,7 @@ PRESETS: list[dict[str, Any]] = [
 ]
 
 
-def chat_rule_reply(lang: str, last: str, ctx: dict, show_areas: bool, *, greeting: bool) -> str:
+def chat_rule_reply(lang: str, last: str, ctx: dict, show_areas: bool, *, greeting: bool, day_limit: bool = False) -> str:
     """Reply used when no AI answers: greetings, the place list, or the key facts of the analysis."""
     project = ctx.get("projectTitle") or TECH_LABELS.get(ctx.get("projectType") or "", {}).get(lang) or "—"
     if show_areas:
@@ -445,4 +416,5 @@ def chat_rule_reply(lang: str, last: str, ctx: dict, show_areas: bool, *, greeti
         return CHAT["hello"][lang].format(project=project)
     sc = ctx.get("scores") or {}
     return CHAT["info"][lang].format(place=ctx.get("place") or "—", project=project,
-                                     solar=sc.get("solar", "—"), wind=sc.get("wind", "—"), water=sc.get("water", "—"))
+                                     solar=sc.get("solar", "—"), wind=sc.get("wind", "—"), water=sc.get("water", "—"),
+                                     status=CHAT["limit" if day_limit else "busy"][lang])

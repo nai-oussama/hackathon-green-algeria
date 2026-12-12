@@ -51,7 +51,6 @@ export const ASSUMPTIONS = {
 const PROJECT_ECONOMICS = {
   SOLAR_FARM: { tech: "solar", costPerMw: 110e6, haPerMw: 2.0, energyShare: 1, cfFactor: 1, jobsPerMw: 9 },
   AGRIVOLTAICS: { tech: "solar", costPerMw: 135e6, haPerMw: 1.8, energyShare: 1, cfFactor: 0.95, jobsPerMw: 12 },
-  URBAN_ROOFTOP: { tech: "solar", costPerMw: 140e6, haPerMw: 0, energyShare: 1, cfFactor: 0.9, jobsPerMw: 14 },
   WIND_FARM: { tech: "wind", costPerMw: 175e6, haPerMw: 0.4, energyShare: 1, cfFactor: 1, jobsPerMw: 7 },
   GREEN_DAM: { tech: "solar", costPerMw: 115e6, haPerMw: 0, energyShare: 0.35, cfFactor: 1, jobsPerMw: 10, costPerHa: 220_000 },
 };
@@ -291,7 +290,7 @@ export function computeScores(metrics, lat, zone, date = new Date()) {
 export function recommendProject(zone, scores) {
   if (scores.wind >= 65 && scores.wind > scores.solar) return "WIND_FARM";
   if (zone === "tellForest") return "AGRIVOLTAICS";
-  if (zone === "tell") return "URBAN_ROOFTOP";
+  if (zone === "tell") return "AGRIVOLTAICS";
   if (zone === "steppe") return scores.solar >= 55 ? "AGRIVOLTAICS" : "GREEN_DAM";
   if (zone === "oasis") return scores.solar >= 55 ? "AGRIVOLTAICS" : "SOLAR_FARM";
   return "SOLAR_FARM";

@@ -114,7 +114,6 @@ WILAYAS_BY_CODE: dict[str, Wilaya] = {w.code: w for w in WILAYAS}
 
 # Thematic groupings used by the recommendation engine.
 FOREST_WILAYAS = frozenset({"06", "10", "15", "18", "21", "24", "36", "41", "43"})  # Kabylie, Babors, Numidian cork-oak belt
-URBAN_WILAYAS = frozenset({"09", "16", "23", "25", "31"})  # dense metropolitan wilayas
 SEA_COAST_WILAYAS = frozenset({"02", "06", "13", "15", "16", "18", "21", "23", "27", "31", "35", "36", "42", "46"})
 # High-wind corridors from the CDER / ONM national wind atlas (Adrar-Kabertene, Tindouf, In Salah, steppe).
 WIND_CORRIDOR_WILAYAS = frozenset({"01", "37", "53", "49", "17", "14", "32", "45", "03", "08", "52", "59", "64", "65", "69"})

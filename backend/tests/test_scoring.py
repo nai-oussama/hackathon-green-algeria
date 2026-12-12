@@ -96,7 +96,8 @@ def S(solar=50, wind=50, water=50):
     ("zone", "code", "lat", "scores", "expected"),
     [
         ("coastal_tell", "15", 36.7, S(), "AGRIVOLTAICS"),               # forested Tell: no fire project any more
-        ("coastal_tell", "16", 36.75, S(), "URBAN_ROOFTOP"),
+        ("coastal_tell", "16", 36.75, S(water=30), "SOLAR_DESALINATION"),  # big coastal city: no building project
+        ("coastal_tell", "16", 36.75, S(water=70), "AGRIVOLTAICS"),
         ("coastal_tell", "02", 36.2, S(water=30), "SOLAR_DESALINATION"),  # coast with water stress
         ("coastal_tell", "02", 36.2, S(water=70), "AGRIVOLTAICS"),        # coast without water stress
         ("coastal_tell", "22", 35.2, S(), "AGRIVOLTAICS"),
@@ -118,7 +119,7 @@ def test_compatibility_follows_resources():
     ok = compatible_projects("coastal_tell", oran, 35.7, S(solar=55, wind=30, water=70), False)
     assert "SOLAR_DESALINATION" not in ok  # water-secure: no desalination
     assert "WIND_FARM" not in ok           # weak wind
-    assert "URBAN_ROOFTOP" in ok
+    assert "AGRIVOLTAICS" in ok             # sustainable land project, never a building one
     adrar = WILAYAS_BY_CODE["01"]
     ok = compatible_projects("deep_sahara", adrar, 27.9, S(solar=85, wind=60, water=10), False)
     assert ok[0] == "SOLAR_FARM" and "WIND_FARM" in ok  # sorted by resource fit

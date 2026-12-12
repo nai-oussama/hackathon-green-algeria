@@ -211,7 +211,8 @@ async def chat_endpoint(req: ChatRequest) -> dict[str, Any]:
         reply, show, count, source = ai["reply"], ai["showSimilarAreas"] and asks_where, ai["count"], "llm"
     else:
         show, count, source = asks_where, 6, "rules"
-        reply = i18n.chat_rule_reply(req.lang, last, ctx, show, greeting=ai_planner.is_greeting(last))
+        reply = i18n.chat_rule_reply(req.lang, last, ctx, show, greeting=ai_planner.is_greeting(last),
+                                     day_limit=ai_planner.budget.day_spent())
     areas: list[dict[str, Any]] = []
     if show and ctx.get("projectType"):
         areas = await find_similar_areas(ctx["projectType"], ctx.get("wilayaCode"), count, req.lang)

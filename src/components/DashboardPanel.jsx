@@ -307,7 +307,7 @@ function LiveStrip({ t, lang, data }) {
             <div className="mt-1 font-mono text-[10px] font-semibold text-ink-muted" dir="ltr">
               {unit}
             </div>
-            <div className="mt-1 truncate text-[10.5px] font-medium leading-tight text-ink-muted" title={label}>
+            <div className="mt-1 break-words text-[10.5px] font-medium leading-tight text-ink-muted [hyphens:auto]" title={label}>
               {label}
             </div>
           </div>
