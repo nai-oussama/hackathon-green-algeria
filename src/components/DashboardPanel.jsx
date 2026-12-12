@@ -501,8 +501,7 @@ function PlanSection({ t, lang, plan, sim, showEstimate, onOpenChat }) {
   const chip = "rounded-lg border border-track bg-surface px-2 py-1 font-mono text-[11px] font-bold text-ink";
   return (
     <Section icon={Sparkles} title={t.planTitle}>
-      {/* Recommended option: 4px sun border on the reading side (RTL-aware) */}
-      <div className="rounded-xl border border-s-4 border-line border-s-sun bg-sand p-4">
+      <div className="rounded-xl border border-line bg-sand p-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11.5px] font-bold text-sun-text">{t.recommended}</p>
           <ConfidenceBadge high={plan.confidence === "high"}>
@@ -522,11 +521,11 @@ function PlanSection({ t, lang, plan, sim, showEstimate, onOpenChat }) {
                 {formatNumber(sim.landHa, lang, 0)} {t.ha}
               </span>
             )}
-            <span className={chip} dir="ltr">
-              {formatCompact(sim.gasSavedM3, lang)} {t.m3} gas
+            <span className={chip}>
+              {t.gasSaved}: <bdi dir="ltr">{formatCompact(sim.gasSavedM3, lang)} {t.m3}</bdi>
             </span>
-            <span className={chip} dir="ltr">
-              −{formatCompact(sim.co2SavedTons, lang)} {t.tons} CO₂
+            <span className={chip} title={t.co2Explain}>
+              {t.co2Saved}: <bdi dir="ltr">{formatCompact(sim.co2SavedTons, lang)} {t.tons}</bdi>
             </span>
           </div>
         )}

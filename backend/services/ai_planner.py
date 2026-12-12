@@ -235,7 +235,7 @@ def build_prompt(facts: dict[str, Any], catalog: dict[str, dict[str, Any]], lang
         "sustainable resource project: no building, rooftop, housing, centre, hub, campus, school, hotel, market, "
         "factory or other construction. Do not propose anything about fire, wildfire or firefighting. Prefer words to figures; if you use a figure, copy "
         "it exactly from the facts or the catalog. Write in plain words that a non-specialist official understands: "
-        "never write data keys or jargon such as resourceFit, waterShield, water shield, AOD or capacity factor. Do not add sources or claims that are not in the facts, and "
+        "never write data keys or jargon such as resourceFit, waterShield, water shield, AOD or capacity factor, and write units simply (for example "MJ/m² per day", "km/h", "°C"). Do not add sources or claims that are not in the facts, and "
         "never attribute anything to an institution.\n"
         'Return JSON: {"projectType": basis key, "title": name of the project (max 80 characters), '
         '"summary": 2-3 sentences on what it is and why it fits this site\'s resources, '
