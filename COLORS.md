@@ -1,6 +1,6 @@
 # Color System — Algeria Land-Use Decision Platform
 
-> **For Claude Code:** This file is the single source of truth for colors in this project.
+> **For developers:** This file is the single source of truth for colors in this project.
 > Always use the CSS variables / Tailwind tokens below. **Never hardcode hex values in components.**
 > If a color you need is not here, ask before adding one.
 
@@ -128,7 +128,7 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
 
 ---
 
-## 4. Rules for Claude Code
+## 4. Rules for developers
 
 1. **60 / 30 / 10:** about 60% sand background and white surfaces, 30% primary/secondary, 10% sun gold.
 2. **Never put `--color-sun` text on a light background** (contrast is only about 2 : 1). Use `--text-sun` instead.
