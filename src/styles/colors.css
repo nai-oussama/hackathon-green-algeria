@@ -6,8 +6,8 @@
 
 /* Core, status: exposed as CSS variables AND Tailwind colour tokens. */
 @theme static {
-  --color-primary: #1F2D13;
-  --color-secondary: #384929;
+  --color-primary: #0b4939;
+  --color-secondary: #1d6d50;
   --color-sun: #D9A23B;
   --color-water: #2E7DA1;
   --color-earth: #B8643C;
@@ -18,7 +18,7 @@
   --color-leaf: #627B3B;
   --color-leaf-light: #6E854E;
 
-  --color-success: #384929;
+  --color-success: #1d6d50;
   --color-warning: #D9A23B;
   --color-danger: #A63D2F;
 }
@@ -28,14 +28,14 @@
   --text-primary: #2B2B26;
   --text-secondary: #6B6A5E;
   --text-on-dark: #F5F1E6;
-  --text-on-sun: #1F2D13;
+  --text-on-sun: #0b4939;
   --text-sun: #7A5A14;
   --text-water: #24617E;
   --text-earth: #8F4A2A;
 
   --score-low: #B8643C;
   --score-mid: #D9A23B;
-  --score-high: #384929;
+  --score-high: #1d6d50;
 }
 
 /* Tailwind names from COLORS.md (sand, ink, ink-muted, …) as aliases of the variables above. */

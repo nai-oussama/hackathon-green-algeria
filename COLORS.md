@@ -9,7 +9,7 @@
 The platform analyzes **all** of a location's resources (sun, wind, water, soil, land), not just vegetation.
 So the palette is **not all green**:
 
-- A **dark cedar / olive** base gives a serious, trustworthy, governmental identity.
+- A **deep pine / emerald green** base gives a serious, trustworthy, governmental identity.
 - **Sun gold** represents energy, the Sahara, and highlights.
 - **Water blue** and **earth terracotta** are reserved for their resources (map layers and data).
 - A **sand** background, instead of pure white, evokes Algerian land and is easier on the eyes.
@@ -20,8 +20,8 @@ So the palette is **not all green**:
 
 | Token | Hex | Name (AR) | Role | Use it for |
 |---|---|---|---|---|
-| `--color-primary` | `#1F2D13` | أساسي – الأرز الداكن | Brand / identity | Top navbar, sidebar, page titles, logo, map popup header, main headings |
-| `--color-secondary` | `#384929` | ثانوي – الزيتوني | Actions | Primary buttons, active tabs, selected items, links, "high score" bars |
+| `--color-primary` | `#0b4939` | أساسي – الأخضر الصنوبري الداكن | Brand / identity | Top navbar, sidebar, page titles, logo, map popup header, main headings |
+| `--color-secondary` | `#1d6d50` | ثانوي – الأخضر الزمردي | Actions | Primary buttons, active tabs, selected items, links, "high score" bars |
 | `--color-sun` | `#D9A23B` | الشمس والطاقة | Accent / energy | Solar layer, solar option icons and bars, key highlight badges, logo accent, focus ring. **Background or fill only — never as text on light backgrounds.** |
 | `--color-water` | `#2E7DA1` | الماء | Resource: water | Rainfall / aridity layer, water option, water-saved metrics. Fills, icons, chart series |
 | `--color-earth` | `#B8643C` | التربة والأرض | Resource: soil and land | Soil layer, land-cover / desertification layer, "low score" bars |
@@ -38,7 +38,7 @@ So the palette is **not all green**:
 | `--text-primary` | `#2B2B26` | Body text on sand or white backgrounds |
 | `--text-secondary` | `#6B6A5E` | Labels, captions, metadata, units, data-source notes |
 | `--text-on-dark` | `#F5F1E6` | Any text on `--color-primary` or `--color-secondary` |
-| `--text-on-sun` | `#1F2D13` | Any text on `--color-sun` (never use white on gold) |
+| `--text-on-sun` | `#0b4939` | Any text on `--color-sun` (never use white on gold) |
 
 ### Darker text variants (use when the resource color must be TEXT)
 
@@ -54,7 +54,7 @@ The base resource colors are too light for small text on sand. Use these instead
 
 | Token | Hex | Use |
 |---|---|---|
-| `--color-success` | `#384929` | Same as secondary: "high confidence", approved, positive impact |
+| `--color-success` | `#1d6d50` | Same as secondary: "high confidence", approved, positive impact |
 | `--color-warning` | `#D9A23B` | Same as sun: "medium confidence", "needs field verification" (with `--text-on-sun` text) |
 | `--color-danger` | `#A63D2F` | Red lines and constraints: protected area, fossil water, forbidden option, errors |
 
@@ -90,7 +90,7 @@ Use this **3-step scale from worst to best**. **Do not use red→green**: it can
 |---|---|---|
 | 0–40 (low) | Earth | `#B8643C` |
 | 41–70 (medium) | Sun | `#D9A23B` |
-| 71–100 (high) | Olive | `#384929` |
+| 71–100 (high) | Emerald green | `#1d6d50` |
 
 For a continuous heatmap, interpolate between these three hex values. Always show a legend.
 
@@ -133,7 +133,7 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
 3. **Never put white text on `--color-sun`.** Use `--text-on-sun`.
 4. **Water and earth are for data only** (map layers, charts, resource icons), never for general UI chrome.
 5. **At most one gold "highlight" button per screen.**
-6. **No red→green scales.** Use the earth → sun → olive scale.
+6. **No red→green scales.** Use the earth → sun → green scale.
 7. **Don't rely on color alone:** every score has a number, and every map layer has a legend and labels.
 8. The UI is **RTL (Arabic)**: use logical CSS properties (`margin-inline-start`, `border-inline-start`) so accents sit on the correct side.
 9. **No gradients, neon, or heavy shadows.** Flat colors, light 1px borders, 12px card radius.
@@ -146,8 +146,8 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
 ```css
 :root {
   /* Core */
-  --color-primary:   #1F2D13;
-  --color-secondary: #384929;
+  --color-primary:   #0b4939;
+  --color-secondary: #1d6d50;
   --color-sun:       #D9A23B;
   --color-water:     #2E7DA1;
   --color-earth:     #B8643C;
@@ -161,20 +161,20 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
   --text-primary:    #2B2B26;
   --text-secondary:  #6B6A5E;
   --text-on-dark:    #F5F1E6;
-  --text-on-sun:     #1F2D13;
+  --text-on-sun:     #0b4939;
   --text-sun:        #7A5A14;
   --text-water:      #24617E;
   --text-earth:      #8F4A2A;
 
   /* Status */
-  --color-success:   #384929;
+  --color-success:   #1d6d50;
   --color-warning:   #D9A23B;
   --color-danger:    #A63D2F;
 
   /* Score scale */
   --score-low:       #B8643C;
   --score-mid:       #D9A23B;
-  --score-high:      #384929;
+  --score-high:      #1d6d50;
 }
 ```
 
@@ -184,8 +184,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary:   '#1F2D13',
-        secondary: '#384929',
+        primary:   '#0b4939',
+        secondary: '#1d6d50',
         sun:       { DEFAULT: '#D9A23B', text: '#7A5A14' },
         water:     { DEFAULT: '#2E7DA1', text: '#24617E' },
         earth:     { DEFAULT: '#B8643C', text: '#8F4A2A' },
@@ -204,7 +204,7 @@ module.exports = {
 export function scoreColor(score: number): string {
   if (score <= 40) return '#B8643C'; // low  – earth
   if (score <= 70) return '#D9A23B'; // mid  – sun
-  return '#384929';                  // high – olive
+  return '#1d6d50';                  // high – green
 }
 ```
 
@@ -212,11 +212,11 @@ export function scoreColor(score: number): string {
 ```ts
 export const RESOURCE_COLORS = {
   solar:        '#D9A23B',
-  wind:         '#384929',
+  wind:         '#1d6d50',
   water:        '#2E7DA1',
   soil:         '#B8643C',
   landCover:    '#B8643C',
-  vegetation:   '#384929',
+  vegetation:   '#1d6d50',
   protected:    '#A63D2F',
 } as const;
 ```
