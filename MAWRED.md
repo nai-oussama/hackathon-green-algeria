@@ -75,7 +75,7 @@ Confidence is **high** when the forecast, long-term climatology and air-quality 
 - **Resource compatibility:** only project types the place's resources support are offered (e.g. wind needs a
   wind score ≥ 50, desalination needs a sea-coast wilaya and water < 50, Barrage Vert needs the green belt or
   high plateaus and water < 50). Each is ranked by a resource-fit score; the AI may only pick from this list.
-- **Every type is simulated** for the user's budget (10 M – 5 B DZD): capacity, energy, homes, jobs, gas saved,
+- **Every type is simulated** for the user's budget (50 M – 5 B DZD): capacity, energy, homes, jobs, gas saved,
   CO₂, payback, land.
 - **The AI** receives these results plus the site facts (scores, live readings, grid distance, aquifer stress,
   Barrage Vert, coast, forest, city) and is asked to design one concrete, place-specific project (not a generic
@@ -87,9 +87,15 @@ Confidence is **high** when the forecast, long-term climatology and air-quality 
   other coast and the forested Tell → agrivoltaics.
 - **Project assistant (chat):** "Ask about this project" opens a chat about the suggested project. When the user
   asks where else it could be done, the backend scores all 69 wilaya seats from one live batched request and the
-  map draws circles on the best-fitting places (with fit %). Same token limits as the plan; rule-based answers
-  when no AI is available.
-- **Compare mode:** the budget estimate is hidden.
+  map draws circles on the best-fitting places (with fit %). It speaks to government officials (formal tone,
+  public-interest framing: national programmes, public bodies, procedures, public benefits, risks), names only a
+  fixed list of real institutions, grounds detailed answers on the plan, local facts and budget estimate, stays
+  within MAWRED's topics, never reveals its instructions, and only opens the map when the message really asks
+  for other places. The panel can be dragged inside the map; conversations are kept in `sessionStorage` (gone
+  when the tab closes) with a history view. Same token limits as the plan; rule-based answers (greeting, key
+  facts, places) when no AI is available.
+- **Compare mode:** the budget estimate is hidden; two search boxes (A and B); scores shown as two equal bars per score, A in gold and B in
+  green (same as the map pins), with the same colours and a legend under the radar and in the PDF.
 
 **Budget assumptions:**
 
@@ -117,7 +123,7 @@ Usage is visible in `GET /health` → `ai_usage`. When a limit is reached, the r
 ---
 
 ## 5. Features
-- **Website:** landing page, About, Methodology, Data & sources, Use cases, For ministries / API, FAQ and 404
+- **Website:** landing page, About, Data & sources, Use cases, FAQ and 404
   (no contact page), all in **EN / FR / AR** with full right-to-left layout and a 375 px phone layout.
 - **Map:** Algeria only, 69 wilayas with codes and names, hover details, three layers with a legend (clean
   energy, water, ministry plug-in), smooth zoom.
@@ -142,7 +148,7 @@ Usage is visible in `GET /health` → `ai_usage`. When a limit is reached, the r
 ## 7. Architecture
 ```
 Browser (React 18 + Vite + Tailwind 4 + Leaflet + react-router)
-  ├─ public pages (/ /about /methodology /data /use-cases /api-docs /faq, 404)
+  ├─ public pages (/ /about /data /use-cases /faq, 404)
   ├─ map app (/app): search, analysis, compare, PDF, shareable URL
   ├─ in-browser engine (live Open-Meteo) if the backend is unreachable
   └─ ConnectionGate: minimal offline screen

@@ -125,9 +125,24 @@ def test_chat_without_ai_finds_similar_areas_from_live_data(client, net):
     assert net.calls.count("api.open-meteo.com") == 1  # all 69 wilaya seats in one live request
 
 
-def test_chat_without_ai_other_question(client):
+def test_chat_without_ai_greeting_is_answered_kindly(client):
     d = client.post("/api/chat", json={**CHAT, "messages": [{"role": "user", "content": "Bonjour"}]}).json()
     assert d["source"] == "rules" and d["areas"] == []
+    assert d["reply"].startswith("Bonjour") and "MAWRED" in d["reply"]
+
+
+def test_chat_without_ai_question_gets_the_key_facts(client):
+    body = {**CHAT, "lang": "en", "messages": [{"role": "user", "content": "Is it a good project?"}],
+            "context": {**CHAT["context"], "place": "Adrar", "scores": {"solar": 80, "wind": 56, "water": 30}}}
+    d = client.post("/api/chat", json=body).json()
+    assert d["areas"] == [] and "Adrar" in d["reply"] and "80" in d["reply"]
+    assert "can't answer" not in d["reply"]
+
+
+def test_budget_minimum_is_50_million(client):
+    body = {"lat": 27.87, "lon": -0.28, "lang": "en"}
+    assert client.post("/api/analyze", json={**body, "budgetDzd": 10_000_000}).status_code == 422
+    assert client.post("/api/analyze", json={**body, "budgetDzd": 50_000_000}).status_code == 200
 
 
 def test_chat_no_live_data_gives_503(client, net):

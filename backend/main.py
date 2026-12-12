@@ -203,12 +203,15 @@ async def chat_endpoint(req: ChatRequest) -> dict[str, Any]:
     """Assistant about the suggested project; can circle on the map other places where it fits."""
     ctx = req.context.model_dump()
     messages = [m.model_dump() for m in req.messages]
+    last = messages[-1]["content"]
+    asks_where = ai_planner.wants_similar_areas(last)
     ai = await ai_planner.chat(satellite_service.client, context=ctx, messages=messages, lang=req.lang)
     if ai:
-        reply, show, count, source = ai["reply"], ai["showSimilarAreas"], ai["count"], "llm"
+        # Circles only when the message really asks for other places (a greeting never triggers the map).
+        reply, show, count, source = ai["reply"], ai["showSimilarAreas"] and asks_where, ai["count"], "llm"
     else:
-        show = ai_planner.wants_similar_areas(messages[-1]["content"])
-        reply, count, source = i18n.CHAT["areas" if show else "unavailable"][req.lang], 6, "rules"
+        show, count, source = asks_where, 6, "rules"
+        reply = i18n.chat_rule_reply(req.lang, last, ctx, show, greeting=ai_planner.is_greeting(last))
     areas: list[dict[str, Any]] = []
     if show and ctx.get("projectType"):
         areas = await find_similar_areas(ctx["projectType"], ctx.get("wilayaCode"), count, req.lang)

@@ -113,14 +113,15 @@ export default function App() {
   };
 
   /** Place search: fly to the result and analyse it, like a map click. */
-  const handleSearchSelect = (place) => {
+  /** Search fills the given slot (compare mode has one search box for A and one for B). */
+  const handleSearchSelect = (place, slot = "A") => {
     if (!isInsideAlgeria(place.lat, place.lon)) {
       showToast(translations[langRef.current].searchOutside);
       return;
     }
     setActivePresetId(null);
     setFocus({ lat: place.lat, lon: place.lon, zoom: place.zoom, bounds: place.bounds, key: Date.now() });
-    runAnalysis(targetSlot(), place.lat, place.lon);
+    runAnalysis(compareMode ? slot : "A", place.lat, place.lon);
   };
 
   const handleRetry = (slot) => {
@@ -173,7 +174,8 @@ export default function App() {
 
   const dir = lang === "ar" ? "rtl" : "ltr";
   // Once a place is selected, the details panel gets bigger and the map smaller (user can switch back).
-  const wide = panelWide && Boolean(sites.A.pin);
+  // While the assistant is open the panel narrows again, so the map and its circles stay visible.
+  const wide = panelWide && Boolean(sites.A.pin) && !chatOpen;
 
   // A new analysed place starts a new conversation and clears the assistant's circles.
   const pinKey = sites.A.pin ? `${sites.A.pin.lat},${sites.A.pin.lon}` : "";
@@ -270,17 +272,17 @@ export default function App() {
             onClearAreas={() => setChatAreas([])}
           />
           {chatOpen && sites.A.data && (
-            <div className="absolute inset-x-3 bottom-3 top-20 z-[1150] sm:inset-x-auto sm:end-3.5 sm:w-[380px]" dir={dir}>
-              <ChatPanel
-                key={pinKey}
-                t={t}
-                lang={lang}
-                dir={dir}
-                site={sites.A.data}
-                onAreas={setChatAreas}
-                onClose={() => setChatOpen(false)}
-              />
-            </div>
+            <ChatPanel
+              key={`${pinKey}|${sites.A.data.plan?.type ?? ""}`}
+              convKey={`${pinKey}|${sites.A.data.plan?.type ?? ""}`}
+              t={t}
+              lang={lang}
+              dir={dir}
+              site={sites.A.data}
+              budgetDzd={budgetDzd}
+              onAreas={setChatAreas}
+              onClose={() => setChatOpen(false)}
+            />
           )}
           {toast && (
             <div

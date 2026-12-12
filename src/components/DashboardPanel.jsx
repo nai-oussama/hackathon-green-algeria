@@ -332,8 +332,39 @@ function LiveStrip({ t, lang, data }) {
   );
 }
 
+/** Compare-mode colours: A = gold (like the A pin), B = green (like the B pin). */
+const AB_COLORS = { A: "var(--color-sun)", B: "var(--color-secondary)" };
+
+function AbChip({ slot }) {
+  return (
+    <span
+      className={`grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9.5px] font-extrabold ${slot === "A" ? "bg-sun text-on-sun" : "bg-secondary text-on-dark"}`}
+      aria-hidden
+    >
+      {slot}
+    </span>
+  );
+}
+
+function MeterRow({ label, value, color, slot }) {
+  return (
+    <div className="flex items-center gap-2">
+      {slot && <AbChip slot={slot} />}
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+        <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${value}%`, background: color }} />
+      </div>
+      {slot && (
+        <span className="w-11 shrink-0 text-end font-mono text-[12.5px] font-semibold text-ink" dir="ltr">
+          {value}%
+        </span>
+      )}
+    </div>
+  );
+}
+
 function ScoreBar({ t, meta, label, value, valueB }) {
   const Icon = meta.icon;
+  const compare = valueB !== undefined && valueB !== null;
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
@@ -341,25 +372,22 @@ function ScoreBar({ t, meta, label, value, valueB }) {
           <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: meta.colorVar }} />
           <span className="truncate">{label}</span>
         </span>
-        <span className="flex shrink-0 items-baseline gap-1.5">
-          <span className="text-[11px] text-ink-muted">{scoreRating(t, value)}</span>
-          <span className="font-mono text-sm font-medium text-ink" dir="ltr">
-            {value}%
+        {!compare && (
+          <span className="flex shrink-0 items-baseline gap-1.5">
+            <span className="text-[11px] text-ink-muted">{scoreRating(t, value)}</span>
+            <span className="font-mono text-sm font-medium text-ink" dir="ltr">
+              {value}%
+            </span>
           </span>
-        </span>
+        )}
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-        <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${value}%`, background: meta.colorVar }} />
-      </div>
-      {valueB !== undefined && valueB !== null && (
-        <div className="mt-1 flex items-center gap-2">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-track">
-            <div className="h-full rounded-full bg-secondary transition-[width] duration-700 ease-out" style={{ width: `${valueB}%` }} />
-          </div>
-          <span className="w-12 text-end font-mono text-[10.5px] font-bold text-secondary" dir="ltr">
-            B {valueB}%
-          </span>
+      {compare ? (
+        <div className="space-y-1.5">
+          <MeterRow label={`${label} · A`} value={value} color={AB_COLORS.A} slot="A" />
+          <MeterRow label={`${label} · B`} value={valueB} color={AB_COLORS.B} slot="B" />
         </div>
+      ) : (
+        <MeterRow label={label} value={value} color={meta.colorVar} />
       )}
     </div>
   );
@@ -390,6 +418,20 @@ function ScoresSection({ t, a, b }) {
           <ScoreRadar data={radarData} showB={Boolean(b)} />
         </Suspense>
       </div>
+      {b && (
+        <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-ink" aria-label={t.legendTitle}>
+          {[
+            ["A", a],
+            ["B", b],
+          ].map(([slot, site]) => (
+            <li key={slot} className="flex min-w-0 items-center gap-1.5">
+              <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: AB_COLORS[slot] }} aria-hidden />
+              <span className="font-bold">{slot}</span>
+              <span className="truncate">{site.location?.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -929,17 +971,32 @@ export function PrintReport({ t, lang, siteA, siteB, compareMode, budgetDzd }) {
                 <div key={m.key} className="pr-bar">
                   <div className="pr-bar-head">
                     <span>{t[m.key]}</span>
-                    <span>
-                      <span className="pr-muted">{scoreRating(t, a.scores[m.key])}</span> {a.scores[m.key]}%
-                      {b && <span className="pr-muted"> · B {b.scores[m.key]}%</span>}
-                    </span>
+                    {b ? (
+                      <span>
+                        A {a.scores[m.key]}% · B {b.scores[m.key]}%
+                      </span>
+                    ) : (
+                      <span>
+                        <span className="pr-muted">{scoreRating(t, a.scores[m.key])}</span> {a.scores[m.key]}%
+                      </span>
+                    )}
                   </div>
                   <div className="pr-bar-track">
-                    <div className="pr-bar-fill" style={{ width: `${a.scores[m.key]}%`, background: m.colorVar }} />
+                    <div className="pr-bar-fill" style={{ width: `${a.scores[m.key]}%`, background: b ? AB_COLORS.A : m.colorVar }} />
                   </div>
-                  {b && <div className="pr-bar-fill pr-bar-fill--b" style={{ width: `${b.scores[m.key]}%` }} />}
+                  {b && (
+                    <div className="pr-bar-track">
+                      <div className="pr-bar-fill" style={{ width: `${b.scores[m.key]}%`, background: AB_COLORS.B }} />
+                    </div>
+                  )}
                 </div>
               ))}
+              {b && (
+                <p className="pr-legend">
+                  <span className="pr-swatch" style={{ background: AB_COLORS.A }} /> A · {a.location?.name}
+                  <span className="pr-swatch" style={{ background: AB_COLORS.B }} /> B · {b.location?.name}
+                </p>
+              )}
             </div>
           </div>
           <div className="pr-card">

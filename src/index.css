@@ -90,7 +90,7 @@
   border-radius: 12px !important;
   overflow: hidden;
   box-shadow: none !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 60px !important; /* above the bottom status pills */
   margin-right: 14px !important;
 }
 .leaflet-control-zoom a {
@@ -497,10 +497,20 @@ html[lang="ar"] .print-report {
   height: 100%;
   border-radius: 9999px;
 }
-.pr-bar-fill--b {
-  height: 3pt;
-  margin-top: 2pt;
-  background: var(--color-secondary);
+.pr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4pt 6pt;
+  margin-top: 6pt;
+  font-size: 8.5pt;
+}
+.pr-swatch {
+  display: inline-block;
+  width: 8pt;
+  height: 8pt;
+  border-radius: 2pt;
+  margin-inline-start: 6pt;
 }
 .pr-recommended {
   padding: 9pt 11pt;

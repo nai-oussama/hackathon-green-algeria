@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -14,7 +14,7 @@ Tone = Literal["info", "good", "warning", "alert"]
 # Algeria bounding box (with a small margin for border clicks).
 LAT_MIN, LAT_MAX = 18.8, 37.3
 LON_MIN, LON_MAX = -8.8, 12.1
-BUDGET_MIN, BUDGET_MAX = 1_000_000, 100_000_000_000
+BUDGET_MIN, BUDGET_MAX = 50_000_000, 100_000_000_000
 
 
 class _Strict(BaseModel):
@@ -328,6 +328,11 @@ class ChatContext(_Strict):
     projectType: Optional[ProjectType] = None
     projectTitle: Optional[str] = Field(None, max_length=200)
     scores: Optional[dict[str, int]] = None
+    # What the analysis already shows, so detailed answers rest on its facts (never on invented ones).
+    planSummary: Optional[str] = Field(None, max_length=800)
+    planSteps: Optional[list[Annotated[str, Field(max_length=300)]]] = Field(None, max_length=4)
+    localFacts: Optional[list[Annotated[str, Field(max_length=300)]]] = Field(None, max_length=8)
+    estimate: Optional[dict[str, float]] = None
 
 
 class ChatRequest(_Strict):

@@ -3,8 +3,13 @@ import { Crosshair, Globe, Loader2, MapPin, Search, X } from "lucide-react";
 import { searchOnline, searchPlaces, wilayaName } from "../lib/search";
 import { OFFLINE_EVENT } from "./ConnectionGate";
 
-/** Google-Maps-style search: wilayas, communes (baladiyat), coordinates, then OpenStreetMap. */
-export default function PlaceSearch({ t, lang, dir, onSelect }) {
+/**
+ * Google-Maps-style search: wilayas, communes (baladiyat), coordinates, then OpenStreetMap.
+ * In compare mode two boxes are shown; `slot` ("A" / "B") labels the box and the place it fills.
+ */
+export default function PlaceSearch({ t, lang, dir, onSelect, slot, placeholder }) {
+  const listId = `gos-search-list${slot ? `-${slot}` : ""}`;
+  const hint = placeholder ?? t.searchPlaceholder;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -72,7 +77,16 @@ export default function PlaceSearch({ t, lang, dir, onSelect }) {
   return (
     <div ref={boxRef} className="relative w-full" dir={dir}>
       <div className="flex items-center gap-2 rounded-xl border border-track bg-surface px-3 focus-within:border-secondary">
-        <Search className="h-4 w-4 shrink-0 text-ink-muted" />
+        {slot ? (
+          <span
+            className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10.5px] font-extrabold ${slot === "A" ? "bg-sun text-on-sun" : "bg-secondary text-on-dark"}`}
+            aria-hidden
+          >
+            {slot}
+          </span>
+        ) : (
+          <Search className="h-4 w-4 shrink-0 text-ink-muted" />
+        )}
         <input
           type="search"
           value={query}
@@ -82,11 +96,11 @@ export default function PlaceSearch({ t, lang, dir, onSelect }) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder={t.searchPlaceholder}
-          aria-label={t.searchPlaceholder}
+          placeholder={hint}
+          aria-label={hint}
           role="combobox"
           aria-expanded={showPanel}
-          aria-controls="gos-search-list"
+          aria-controls={listId}
           className="h-10 min-w-0 flex-1 bg-transparent text-[13px] font-medium text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
           style={{ outline: "none" }}
         />
@@ -108,7 +122,7 @@ export default function PlaceSearch({ t, lang, dir, onSelect }) {
       {showPanel && (
         <div className="mt-1.5 overflow-hidden rounded-xl border border-track bg-surface">
           {results.length > 0 ? (
-            <ul id="gos-search-list" role="listbox" className="gos-scroll max-h-[320px] overflow-y-auto py-1">
+            <ul id={listId} role="listbox" className="gos-scroll max-h-[320px] overflow-y-auto py-1">
               {results.map((r, i) => {
                 const Icon = r.type === "coords" ? Crosshair : r.type === "place" ? Globe : MapPin;
                 const sub =

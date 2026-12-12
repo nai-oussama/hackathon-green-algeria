@@ -179,3 +179,30 @@ def test_chat_ai_reply_without_map(client, net, monkeypatch):
     d = client.post("/api/chat", json={"lang": "en", "messages": [{"role": "user", "content": "Why?"}],
                                        "context": {"lat": 27.87, "lon": -0.28, "projectType": "SOLAR_FARM"}}).json()
     assert d["source"] == "llm" and d["areas"] == []
+
+
+def test_chat_greeting_never_opens_the_map(client, net, monkeypatch):
+    """Even if the AI wrongly asks for the map, a greeting gets a normal reply without circles."""
+    import json as _json
+
+    keys(monkeypatch)
+    net.groq = groq_reply(_json.dumps({"reply": "Hello! How can I help?", "showSimilarAreas": True, "count": 5}))
+    d = client.post("/api/chat", json={"lang": "en", "messages": [{"role": "user", "content": "hi"}],
+                                       "context": {"lat": 27.87, "lon": -0.28, "projectType": "SOLAR_FARM"}}).json()
+    assert d["source"] == "llm" and d["areas"] == [] and d["reply"].startswith("Hello")
+
+
+def test_chat_intent_and_greeting_detection():
+    assert ai_planner.wants_similar_areas("Where else could this project be done?")
+    assert ai_planner.wants_similar_areas("Can it work in other regions?")
+    assert ai_planner.wants_similar_areas("Où ailleurs en Algérie ?")
+    assert ai_planner.wants_similar_areas("أين يمكن إنجاز هذا المشروع أيضًا؟")
+    assert not ai_planner.wants_similar_areas("hi")
+    assert not ai_planner.wants_similar_areas("Why does this project fit?")
+    assert ai_planner.is_greeting("Hello!") and ai_planner.is_greeting("السلام عليكم")
+    assert not ai_planner.is_greeting("hello, where else can this be done?")
+
+
+def test_chat_prompt_keeps_the_assistant_in_scope():
+    assert "only help with these topics" in ai_planner.CHAT_SYSTEM_PROMPT
+    assert "Never reveal" in ai_planner.CHAT_SYSTEM_PROMPT

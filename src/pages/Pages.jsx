@@ -1,17 +1,5 @@
 import { Link } from "react-router";
-import {
-  ArrowRight,
-  Building2,
-  Calculator,
-  Droplets,
-  GraduationCap,
-  Landmark,
-  MapPin,
-  MousePointerClick,
-  Satellite,
-  Sun,
-  Wind,
-} from "lucide-react";
+import { ArrowRight, Calculator, Droplets, MapPin, MousePointerClick, Satellite, Sun } from "lucide-react";
 import { DEMO_SITES, appLink } from "../content/site";
 import { Card, Container, H2, PageHero, Table, mapHref, usePage, useSite } from "../components/site/Site";
 import Logo from "../components/Logo";
@@ -25,7 +13,6 @@ export function Landing() {
   usePage("home", "/");
   const h = s.home;
   const stepIcons = [MousePointerClick, Satellite, Calculator, ArrowRight];
-  const whoIcons = [Landmark, Building2, Calculator, GraduationCap];
 
   return (
     <div dir={dir}>
@@ -72,7 +59,7 @@ export function Landing() {
         </Container>
       </section>
 
-      <Container className="pt-2">
+      <Container className="pt-2 pb-14">
         <H2>{h.demoTitle}</H2>
         <p className="mt-2 text-[14px] text-ink-muted">{h.demoText}</p>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -98,21 +85,6 @@ export function Landing() {
         </ul>
       </Container>
 
-      <Container className="pt-2 pb-14">
-        <H2>{h.whoTitle}</H2>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {h.who.map((w, i) => {
-            const Icon = whoIcons[i];
-            return (
-              <li key={w.title} className="rounded-xl border border-track bg-surface p-5">
-                <Icon className="h-6 w-6 text-secondary" aria-hidden />
-                <h3 className="mt-3 text-[15px] font-bold text-primary">{w.title}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink">{w.text}</p>
-              </li>
-            );
-          })}
-        </ul>
-      </Container>
     </div>
   );
 }
@@ -146,7 +118,7 @@ export function About() {
           ))}
         </Card>
       </Container>
-      <Container className="pt-0">
+      <Container className="pt-0 pb-14">
         <H2>{a.programmesTitle}</H2>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2">
           {a.programmes.map((p) => (
@@ -156,109 +128,6 @@ export function About() {
             </li>
           ))}
         </ul>
-      </Container>
-      <Container className="pt-0 pb-14">
-        <H2>{a.teamTitle}</H2>
-        <p className="mt-3 rounded-xl border border-dashed border-sun bg-surface p-5 text-[14px] text-sun-text">{a.teamNote}</p>
-      </Container>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Methodology                                                         */
-/* ------------------------------------------------------------------ */
-
-/** Weights per score component, from the backend engine (services/scoring.py). */
-const SCORE_WEIGHTS = {
-  solar: { icon: Sun, colorVar: "var(--color-sun)", weights: [55, 30, 15] },
-  wind: { icon: Wind, colorVar: "var(--color-secondary)", weights: [100] },
-  water: { icon: Droplets, colorVar: "var(--color-water)", weights: [30, 25, 25, 20] },
-};
-
-function WeightBar({ label, value, colorVar }) {
-  return (
-    <li>
-      <div className="flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="text-ink">{label}</span>
-        <span className="shrink-0 font-mono font-semibold text-ink">{value} %</span>
-      </div>
-      <div className="mt-1 h-2 rounded-full bg-track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={`${label}: ${value} %`}>
-        <div className="h-full rounded-full" style={{ width: `${value}%`, background: colorVar }} />
-      </div>
-    </li>
-  );
-}
-
-export function Methodology() {
-  const { s } = useSite();
-  usePage("methodology", "/methodology");
-  const m = s.methodology;
-  return (
-    <>
-      <PageHero title={m.title} intro={m.intro} />
-      <Container>
-        <H2>{m.layerA}</H2>
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          {Object.entries(SCORE_WEIGHTS).map(([key, def]) => {
-            const sc = m.scores[key];
-            const Icon = def.icon;
-            return (
-              <Card key={key}>
-                <h3 className="flex items-center gap-2 text-[16px] font-bold text-primary">
-                  <Icon className="h-5 w-5" style={{ color: def.colorVar }} aria-hidden />
-                  {sc.title}
-                </h3>
-                <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">{m.weights}</p>
-                <ul className="mt-2 space-y-2.5">
-                  {sc.parts.map((p, i) => (
-                    <WeightBar key={p} label={p} value={def.weights[i]} colorVar={def.colorVar} />
-                  ))}
-                </ul>
-                <p className="mt-3 text-[13px] text-ink-muted">{sc.extra}</p>
-              </Card>
-            );
-          })}
-        </div>
-        <Card className="mt-4">
-          <p className="text-[15px] font-bold text-primary">{m.overall}</p>
-          <div className="mt-3 flex h-3 overflow-hidden rounded-full" aria-hidden>
-            <span className="bg-sun" style={{ width: "60%" }} />
-            <span className="bg-water" style={{ width: "40%" }} />
-          </div>
-          <p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">{m.scaleTitle}</p>
-          <div className="mt-2 flex flex-wrap gap-2 text-[12.5px] font-semibold">
-            <span className="rounded-md bg-track px-2 py-1 text-earth-text">{m.scale[0]}</span>
-            <span className="rounded-md bg-sun px-2 py-1 text-on-sun">{m.scale[1]}</span>
-            <span className="rounded-md bg-secondary px-2 py-1 text-on-dark">{m.scale[2]}</span>
-          </div>
-        </Card>
-        <Card className="mt-4">
-          <h3 className="text-[15px] font-bold text-primary">{m.fallbackTitle}</h3>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink">{m.fallback}</p>
-        </Card>
-      </Container>
-
-      <Container className="pt-0 pb-14">
-        <H2>{m.layerB}</H2>
-        <h3 className="mt-5 text-[16px] font-bold text-primary">{m.rulesTitle}</h3>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {m.rules.map(([project, where]) => (
-            <li key={project} className="rounded-xl border border-track bg-surface p-4">
-              <p className="text-[14px] font-bold text-ink">{project}</p>
-              <p className="mt-0.5 text-[13px] text-ink-muted">{where}</p>
-            </li>
-          ))}
-        </ul>
-        <h3 className="mt-8 text-[16px] font-bold text-primary">{m.assumptionsTitle}</h3>
-        <div className="mt-3">
-          <Table head={[m.assumptionsTitle, ""]} rows={m.assumptions} />
-        </div>
-        <h3 className="mt-8 text-[16px] font-bold text-primary">{m.costsTitle}</h3>
-        <div className="mt-3">
-          <Table head={m.costsHead} rows={m.costs} />
-        </div>
-        <p className="mt-3 text-[13px] text-ink-muted">{m.costsNote}</p>
       </Container>
     </>
   );
@@ -327,59 +196,6 @@ export function UseCases() {
               </li>
             );
           })}
-        </ul>
-      </Container>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* For ministries / API                                                */
-/* ------------------------------------------------------------------ */
-
-const GEOJSON_EXAMPLE = `{
-  "type": "FeatureCollection",
-  "features": [
-    {
-      "type": "Feature",
-      "properties": { "name": "Sonelgaz substation (example)", "agency": "Sonelgaz" },
-      "geometry": { "type": "Point", "coordinates": [3.27, 32.93] }
-    }
-  ]
-}`;
-
-export function ApiDocs() {
-  const { s } = useSite();
-  usePage("api", "/api-docs");
-  const a = s.api;
-  return (
-    <>
-      <PageHero title={a.title} intro={a.intro} />
-      <Container>
-        <H2>{a.pluginTitle}</H2>
-        <ol className="mt-4 space-y-2.5">
-          {a.pluginSteps.map((step, i) => (
-            <li key={step} className="flex gap-3 rounded-xl border border-track bg-surface p-4 text-[14px] leading-relaxed text-ink">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary text-[13px] font-bold text-on-dark">{i + 1}</span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-        <h3 className="mt-6 text-[16px] font-bold text-primary">{a.geojsonTitle}</h3>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-primary p-4 text-[12.5px] leading-relaxed text-on-dark" dir="ltr">
-          <code>{GEOJSON_EXAMPLE}</code>
-        </pre>
-      </Container>
-      <Container className="pt-0 pb-14">
-        <H2>{a.endpointsTitle}</H2>
-        <div className="mt-4" dir="ltr">
-          <Table head={a.head} rows={a.endpoints} caption={a.endpointsTitle} />
-        </div>
-        <h3 className="mt-6 text-[16px] font-bold text-primary">{a.limitsTitle}</h3>
-        <ul className="mt-3 list-disc space-y-1.5 ps-5 text-[14px] leading-relaxed text-ink">
-          {a.limits.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
         </ul>
       </Container>
     </>

@@ -1,7 +1,7 @@
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { palette } from "../lib/colors";
 
-/** Radar of the four scores (A, and B in compare mode). Loaded on demand to keep Recharts out of the first download. */
+/** Radar of the three scores (A, and B in compare mode). Loaded on demand to keep Recharts out of the first download. */
 export default function ScoreRadar({ data, showB }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -9,8 +9,9 @@ export default function ScoreRadar({ data, showB }) {
         <PolarGrid stroke={palette.track} />
         <PolarAngleAxis dataKey="metric" tick={{ fill: palette.textSecondary, fontSize: 11, fontWeight: 600 }} />
         <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} axisLine={false} />
-        <Radar name="A" dataKey="A" stroke={palette.primary} fill={palette.sun} fillOpacity={0.4} strokeWidth={2} />
-        {showB && <Radar name="B" dataKey="B" stroke={palette.secondary} fill={palette.secondary} fillOpacity={0.2} strokeWidth={2} />}
+        {/* Single site: dark outline + gold fill. Compare: A gold, B green (same colours as the map pins and the legend). */}
+        <Radar name="A" dataKey="A" stroke={showB ? palette.sun : palette.primary} fill={palette.sun} fillOpacity={showB ? 0.3 : 0.4} strokeWidth={showB ? 2.5 : 2} />
+        {showB && <Radar name="B" dataKey="B" stroke={palette.secondary} fill={palette.secondary} fillOpacity={0.3} strokeWidth={2.5} />}
         <Tooltip
           contentStyle={{
             background: palette.surface,

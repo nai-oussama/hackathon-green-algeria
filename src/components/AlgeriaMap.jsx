@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ChevronDown, ChevronUp, Crosshair, Droplets, GitCompareArrows, Layers, LocateFixed, MousePointerClick, PlugZap, Zap } from "lucide-react";
+import { ChevronDown, ChevronUp, Crosshair, Droplets, GitCompareArrows, Layers, MousePointerClick, PlugZap, Zap } from "lucide-react";
 import { ALGERIA_OUTLINE, WILAYAS } from "../data/wilayas";
 import { palette } from "../lib/colors";
 import { formatNumber } from "../utils/translations";
@@ -477,7 +477,6 @@ export default function AlgeriaMap({
     return () => group.remove();
   }, [areas, t]);
 
-  const resetView = () => mapRef.current?.flyToBounds(ALGERIA_BOUNDS, { padding: [16, 16], duration: 0.9 });
   const activeLayers = LAYER_DEFS.filter((d) => layers[d.id]);
 
   return (
@@ -486,8 +485,15 @@ export default function AlgeriaMap({
 
       {/* Top bar: place search + compare / layers */}
       <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-[1100] flex flex-wrap items-start gap-2">
-        <div className="pointer-events-auto min-w-[240px] flex-1 sm:max-w-[400px]">
-          <PlaceSearch t={t} lang={lang} dir={dir} onSelect={onSearchSelect} />
+        <div className="pointer-events-auto flex min-w-[240px] flex-1 flex-col gap-2 sm:max-w-[400px]">
+          {compareMode ? (
+            <>
+              <PlaceSearch t={t} lang={lang} dir={dir} slot="A" placeholder={t.searchPlaceholderA} onSelect={(p) => onSearchSelect(p, "A")} />
+              <PlaceSearch t={t} lang={lang} dir={dir} slot="B" placeholder={t.searchPlaceholderB} onSelect={(p) => onSearchSelect(p, "B")} />
+            </>
+          ) : (
+            <PlaceSearch t={t} lang={lang} dir={dir} onSelect={(p) => onSearchSelect(p, "A")} />
+          )}
         </div>
 
         <div className="pointer-events-auto ms-auto flex w-[min(300px,100%)] flex-col items-end gap-2">
@@ -588,15 +594,6 @@ export default function AlgeriaMap({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={resetView}
-        className={`absolute bottom-[96px] right-[14px] z-[1000] grid h-9 w-9 place-items-center text-primary hover:bg-sand ${card}`}
-        aria-label="Reset view to Algeria"
-        title={t.country}
-      >
-        <LocateFixed className="h-4 w-4" />
-      </button>
     </div>
   );
 }

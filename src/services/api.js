@@ -31,8 +31,9 @@ const NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse";
 const OPEN_METEO_TIMEOUT_MS = 6000;
 const NOMINATIM_TIMEOUT_MS = 5000;
 const BACKEND_TIMEOUT_MS = 20000;
+const CHAT_TIMEOUT_MS = 45000; // AI reply + live scoring of the 69 wilaya seats
 
-export const BUDGET_MIN_DZD = 10_000_000; // 10 million DZD
+export const BUDGET_MIN_DZD = 50_000_000; // 50 million DZD
 export const BUDGET_MAX_DZD = 5_000_000_000; // 5 billion DZD
 export const DEFAULT_BUDGET_DZD = 500_000_000;
 export const DEFAULT_TARGET_YEAR = 2030; // still sent to the backend API
@@ -483,12 +484,14 @@ export async function askAssistant({ messages, context, lang }) {
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ lang, messages, context }),
       },
-      BACKEND_TIMEOUT_MS
+      CHAT_TIMEOUT_MS
     );
     if (typeof data?.reply !== "string" || !Array.isArray(data?.areas)) throw new Error("bad response");
     return data;
   } catch (err) {
     if (err.kind === "network" && typeof navigator !== "undefined" && navigator.onLine === false) throw new OfflineError();
-    throw new DataUnavailableError();
+    // reason: "missing" = this server has no assistant (an older server version), "busy" = too many requests.
+    const reason = err.status === 404 || err.status === 405 ? "missing" : err.status === 429 ? "busy" : "failed";
+    throw Object.assign(new DataUnavailableError(), { reason });
   }
 }

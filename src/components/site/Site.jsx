@@ -11,10 +11,8 @@ import { LANGUAGES } from "../../utils/translations";
 export const NAV = [
   ["/", "home"],
   ["/about", "about"],
-  ["/methodology", "methodology"],
   ["/data", "data"],
   ["/use-cases", "useCases"],
-  ["/api-docs", "api"],
   ["/faq", "faq"],
 ];
 

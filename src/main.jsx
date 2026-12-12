@@ -11,10 +11,8 @@ const App = lazy(() => import("./App.jsx"));
 const page = (name) => lazy(() => import("./pages/Pages.jsx").then((m) => ({ default: m[name] })));
 const Landing = page("Landing");
 const About = page("About");
-const Methodology = page("Methodology");
 const DataSources = page("DataSources");
 const UseCases = page("UseCases");
-const ApiDocs = page("ApiDocs");
 const Faq = page("Faq");
 const NotFound = page("NotFound");
 
@@ -37,10 +35,8 @@ createRoot(document.getElementById("root")).render(
             <Route element={<SiteLayout />}>
               <Route index element={<Landing />} />
               <Route path="about" element={<About />} />
-              <Route path="methodology" element={<Methodology />} />
               <Route path="data" element={<DataSources />} />
               <Route path="use-cases" element={<UseCases />} />
-              <Route path="api-docs" element={<ApiDocs />} />
               <Route path="faq" element={<Faq />} />
               <Route path="*" element={<NotFound />} />
             </Route>

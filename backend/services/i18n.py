@@ -392,19 +392,24 @@ COMPARE: dict[str, dict[str, str]] = {
 # ---------------------------------------------------------------------------
 CHAT: dict[str, dict[str, str]] = {
     "areas": {
-        "en": "Here are the places in Algeria where this project fits best right now, based on live data. They are circled on the map.",
-        "fr": "Voici les endroits d'Algérie où ce projet convient le mieux en ce moment, d'après les données en direct. Ils sont entourés sur la carte.",
-        "ar": "إليك الأماكن في الجزائر التي يلائمها هذا المشروع أكثر حاليًا، وفق البيانات المباشرة. وهي محددة بدوائر على الخريطة.",
+        "en": "Here are the wilayas where this project fits best at present, according to live data. They are circled on the map for review by your services.",
+        "fr": "Voici les wilayas où ce projet convient le mieux à l'heure actuelle, d'après les données en direct. Elles sont entourées sur la carte pour examen par vos services.",
+        "ar": "إليكم الولايات التي يلائمها هذا المشروع أكثر في الوقت الراهن، وفق البيانات المباشرة. وقد حُدِّدت بدوائر على الخريطة لتدرسها مصالحكم.",
     },
     "none": {
         "en": "No other wilaya fits this project well right now.",
         "fr": "Aucune autre wilaya ne convient bien à ce projet en ce moment.",
         "ar": "لا توجد حاليًا ولاية أخرى تلائم هذا المشروع جيدًا.",
     },
-    "unavailable": {
-        "en": "The assistant can't answer this right now. You can still ask where else this project could be done.",
-        "fr": "L'assistant ne peut pas répondre pour le moment. Vous pouvez toujours demander où ailleurs ce projet pourrait être réalisé.",
-        "ar": "لا يستطيع المساعد الإجابة حاليًا. يمكنك مع ذلك أن تسأل أين يمكن إنجاز هذا المشروع أيضًا.",
+    "hello": {
+        "en": "Good day. I am the MAWRED assistant, at the service of public decision-makers. How may I assist you regarding {project}?",
+        "fr": "Bonjour. Je suis l'assistant de MAWRED, au service des décideurs publics. En quoi puis-je vous être utile concernant {project} ?",
+        "ar": "مرحبًا بكم. أنا مساعد منصة مورد في خدمة صنّاع القرار العمومي. كيف يمكنني إفادتكم بخصوص {project}؟",
+    },
+    "info": {
+        "en": "For {place}, the recommended project is {project}. The live scores are: solar {solar}, wind {wind} and water {water} out of 100. The detailed answer service is temporarily busy; please ask again in a moment, or ask in which other wilayas this project could be carried out.",
+        "fr": "Pour {place}, le projet recommandé est {project}. Les scores en direct sont : solaire {solar}, éolien {wind} et eau {water} sur 100. Le service de réponses détaillées est momentanément occupé ; je vous invite à reposer votre question dans un instant, ou à demander dans quelles autres wilayas ce projet pourrait être réalisé.",
+        "ar": "بالنسبة إلى {place}، المشروع الموصى به هو {project}. الدرجات المباشرة: الشمس {solar} والرياح {wind} والمياه {water} من 100. خدمة الإجابات المفصلة مشغولة مؤقتًا؛ نرجو إعادة طرح سؤالكم بعد لحظة، أو السؤال عن الولايات الأخرى التي يمكن إنجاز هذا المشروع فيها.",
     },
 }
 
@@ -429,3 +434,15 @@ PRESETS: list[dict[str, Any]] = [
     {"id": "bejaia", "wilayaCode": "06", "lat": 36.75, "lon": 5.06,
      "tag": {"en": "Coast / desalination", "fr": "Côte / dessalement", "ar": "ساحل / تحلية"}},
 ]
+
+
+def chat_rule_reply(lang: str, last: str, ctx: dict, show_areas: bool, *, greeting: bool) -> str:
+    """Reply used when no AI answers: greetings, the place list, or the key facts of the analysis."""
+    project = ctx.get("projectTitle") or TECH_LABELS.get(ctx.get("projectType") or "", {}).get(lang) or "—"
+    if show_areas:
+        return CHAT["areas"][lang]
+    if greeting:
+        return CHAT["hello"][lang].format(project=project)
+    sc = ctx.get("scores") or {}
+    return CHAT["info"][lang].format(place=ctx.get("place") or "—", project=project,
+                                     solar=sc.get("solar", "—"), wind=sc.get("wind", "—"), water=sc.get("water", "—"))
