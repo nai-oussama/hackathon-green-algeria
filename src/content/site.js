@@ -1,5 +1,5 @@
 /**
- * Text of the public pages (landing, about, data, use cases, FAQ, 404)
+ * Text of the public pages (landing, about, data, FAQ, sign-in, 404)
  * in EN / FR / AR. Facts only come from the project documentation (MAWRED.md) and the code;
  * anything not known yet is marked TODO.
  */
@@ -22,9 +22,10 @@ export const SITE = {
       home: "Home",
       about: "About",
       data: "Data & sources",
-      useCases: "Use cases",
       faq: "FAQ",
       launch: "Launch the map",
+      signIn: "Sign in",
+      signOut: "Sign out",
       menu: "Open menu",
       close: "Close menu",
       skip: "Skip to content",
@@ -40,8 +41,8 @@ export const SITE = {
       home: ["MAWRED · AI decision-support platform for Algeria", "Score any site in Algeria's 69 wilayas for solar, wind and water resources, get a recommended green project and a budget estimate, in English, French and Arabic."],
       about: ["About MAWRED", "Why MAWRED exists: one screen to decide where Algeria's resources should go, linked to the national renewable and Barrage Vert programmes."],
       data: ["Data & sources · MAWRED", "Where MAWRED's data comes from, how often it updates, and its honest limits."],
-      useCases: ["Use cases · MAWRED", "Three typical analyses: Sahara solar in Adrar, water and solar in the Ghardaïa oases, agrivoltaics in Biskra."],
       faq: ["FAQ · MAWRED", "Answers to common questions about MAWRED."],
+      login: ["Government sign-in · MAWRED", "Sign-in reserved for authorised government staff."],
       notFound: ["Page not found · MAWRED", "This page does not exist."],
     },
     home: {
@@ -109,16 +110,6 @@ export const SITE = {
         "MAWRED never shows stored or invented values: without internet it shows a short offline message, and if the live source is down it asks you to try again.",
       ],
     },
-    useCases: {
-      title: "Use cases",
-      intro: "Three typical questions MAWRED answers. Each button opens the live analysis: the results you see are computed at that moment, not pre-written.",
-      open: "Open live analysis",
-      cases: [
-        { id: "adrar", title: "Sahara solar in Adrar", place: "Adrar (01) · Deep Sahara", text: "Is this desert site a good fit for a utility-scale solar farm, and what would a given budget install? See the solar score, the capacity in MW and the gas saved." },
-        { id: "ghardaia", title: "Water and solar for the Ghardaïa oases", place: "Ghardaïa (47) · M'zab valley", text: "How can a desert oasis with scarce water make the most of its sun? See the solar and water scores and the project the AI designs for the M'zab valley." },
-        { id: "biskra", title: "Agrivoltaics in Biskra", place: "Biskra (07) · Ziban oases", text: "Can panels and crops share the same land here? See the solar and water scores and the agrivoltaic plan." },
-      ],
-    },
     faq: {
       title: "Frequently asked questions",
       items: [
@@ -129,8 +120,22 @@ export const SITE = {
         ["Why 69 wilayas?", "Law 26-06 of 4 April 2026 created 11 new wilayas (codes 59 to 69). MAWRED uses this division everywhere."],
         ["Can I share an analysis?", "Yes. Use the “Copy link” button: the link reopens the same analysis, including both places in compare mode and the chosen language."],
         ["Which languages are available?", "English, French and Arabic, with full right-to-left layout in Arabic, including the PDF report."],
-        ["What happens without internet?", "MAWRED shows a short “No internet connection” message and comes back by itself when the connection returns. It never shows stored or invented values. If only the MAWRED server is down, the browser computes the scores itself from live data."],
       ],
+    },
+    login: {
+      title: "Government sign-in",
+      intro: "Access to the MAWRED map and its analyses is reserved for authorised government staff.",
+      email: "Email",
+      password: "Password",
+      submit: "Sign in",
+      busy: "Signing in…",
+      wrong: "Wrong email or password.",
+      locked: "Too many failed attempts. Please try again in 15 minutes.",
+      unavailable: "The MAWRED server cannot be reached right now. Please try again.",
+      signedAs: "You are signed in as {email}.",
+      openMap: "Open the map",
+      show: "Show the password",
+      hide: "Hide the password",
     },
     notFound: {
       title: "Page not found",
@@ -145,9 +150,10 @@ export const SITE = {
       home: "Accueil",
       about: "À propos",
       data: "Données & sources",
-      useCases: "Cas d'usage",
       faq: "FAQ",
       launch: "Ouvrir la carte",
+      signIn: "Se connecter",
+      signOut: "Se déconnecter",
       menu: "Ouvrir le menu",
       close: "Fermer le menu",
       skip: "Aller au contenu",
@@ -163,8 +169,8 @@ export const SITE = {
       home: ["MAWRED · Plateforme d'aide à la décision par l'IA pour l'Algérie", "Évaluez n'importe quel site des 69 wilayas (solaire, éolien, eau), obtenez un projet vert recommandé et une estimation budgétaire, en français, anglais et arabe."],
       about: ["À propos de MAWRED", "Pourquoi MAWRED : un seul écran pour décider où orienter les ressources de l'Algérie, en lien avec les programmes nationaux."],
       data: ["Données & sources · MAWRED", "D'où viennent les données de MAWRED, leur fréquence de mise à jour et leurs limites."],
-      useCases: ["Cas d'usage · MAWRED", "Trois analyses types : solaire saharien à Adrar, eau et solaire dans les oasis de Ghardaïa, agrivoltaïsme à Biskra."],
       faq: ["FAQ · MAWRED", "Réponses aux questions fréquentes sur MAWRED."],
+      login: ["Connexion gouvernement · MAWRED", "Connexion réservée au personnel gouvernemental autorisé."],
       notFound: ["Page introuvable · MAWRED", "Cette page n'existe pas."],
     },
     home: {
@@ -232,16 +238,6 @@ export const SITE = {
         "MAWRED n'affiche jamais de valeurs stockées ou inventées : sans Internet il affiche un court message hors ligne, et si la source en direct est indisponible il vous invite à réessayer.",
       ],
     },
-    useCases: {
-      title: "Cas d'usage",
-      intro: "Trois questions types auxquelles MAWRED répond. Chaque bouton ouvre l'analyse en direct : les résultats sont calculés à ce moment-là, pas pré-écrits.",
-      open: "Ouvrir l'analyse en direct",
-      cases: [
-        { id: "adrar", title: "Solaire saharien à Adrar", place: "Adrar (01) · Grand Sahara", text: "Ce site désertique convient-il à une centrale solaire, et que permettrait d'installer un budget donné ? Consultez le score solaire, la capacité en MW et le gaz économisé." },
-        { id: "ghardaia", title: "Eau et solaire pour les oasis de Ghardaïa", place: "Ghardaïa (47) · Vallée du M'zab", text: "Comment une oasis désertique où l'eau est rare peut-elle tirer le meilleur de son soleil ? Consultez les scores solaire et hydrique et le projet que l'IA conçoit pour la vallée du M'zab." },
-        { id: "biskra", title: "Agrivoltaïsme à Biskra", place: "Biskra (07) · Oasis des Ziban", text: "Panneaux et cultures peuvent-ils partager le même terrain ici ? Consultez les scores solaire et hydrique et le plan agrivoltaïque." },
-      ],
-    },
     faq: {
       title: "Questions fréquentes",
       items: [
@@ -252,8 +248,22 @@ export const SITE = {
         ["Pourquoi 69 wilayas ?", "La loi 26-06 du 4 avril 2026 a créé 11 nouvelles wilayas (codes 59 à 69). MAWRED utilise ce découpage partout."],
         ["Puis-je partager une analyse ?", "Oui. Utilisez le bouton « Copier le lien » : le lien rouvre la même analyse, y compris les deux lieux en mode comparaison et la langue choisie."],
         ["Quelles langues sont disponibles ?", "Français, anglais et arabe, avec une mise en page de droite à gauche complète en arabe, y compris le rapport PDF."],
-        ["Que se passe-t-il sans Internet ?", "MAWRED affiche un court message « Pas de connexion Internet » et revient tout seul quand la connexion revient. Il n'affiche jamais de valeurs stockées ou inventées. Si seul le serveur MAWRED est indisponible, le navigateur calcule lui-même les scores à partir des données en direct."],
       ],
+    },
+    login: {
+      title: "Connexion gouvernement",
+      intro: "L'accès à la carte MAWRED et à ses analyses est réservé au personnel gouvernemental autorisé.",
+      email: "E-mail",
+      password: "Mot de passe",
+      submit: "Se connecter",
+      busy: "Connexion…",
+      wrong: "E-mail ou mot de passe incorrect.",
+      locked: "Trop de tentatives échouées. Réessayez dans 15 minutes.",
+      unavailable: "Le serveur MAWRED est injoignable pour le moment. Veuillez réessayer.",
+      signedAs: "Vous êtes connecté en tant que {email}.",
+      openMap: "Ouvrir la carte",
+      show: "Afficher le mot de passe",
+      hide: "Masquer le mot de passe",
     },
     notFound: {
       title: "Page introuvable",
@@ -268,9 +278,10 @@ export const SITE = {
       home: "الرئيسية",
       about: "من نحن",
       data: "البيانات والمصادر",
-      useCases: "حالات الاستخدام",
       faq: "الأسئلة الشائعة",
       launch: "افتح الخريطة",
+      signIn: "تسجيل الدخول",
+      signOut: "تسجيل الخروج",
       menu: "فتح القائمة",
       close: "إغلاق القائمة",
       skip: "انتقل إلى المحتوى",
@@ -286,8 +297,8 @@ export const SITE = {
       home: ["مورد · منصة قرار بالذكاء الاصطناعي للجزائر", "قيّم أي موقع في ولايات الجزائر الـ 69 من حيث الطاقة الشمسية والرياح والمياه، واحصل على مشروع أخضر مقترح وتقدير للميزانية، بالعربية والفرنسية والإنجليزية."],
       about: ["عن مورد", "لماذا مورد: شاشة واحدة لتحديد أين توجَّه موارد الجزائر، بالارتباط بالبرامج الوطنية."],
       data: ["البيانات والمصادر · مورد", "من أين تأتي بيانات مورد، وكم مرة تُحدَّث، وما حدودها."],
-      useCases: ["حالات الاستخدام · مورد", "ثلاثة تحاليل نموذجية: الطاقة الشمسية في أدرار، المياه والطاقة الشمسية في واحات غرداية، الزراعة الكهروضوئية في بسكرة."],
       faq: ["الأسئلة الشائعة · مورد", "إجابات عن الأسئلة الشائعة حول مورد."],
+      login: ["دخول الحكومة · مورد", "تسجيل الدخول مخصص للموظفين الحكوميين المرخص لهم."],
       notFound: ["الصفحة غير موجودة · مورد", "هذه الصفحة غير موجودة."],
     },
     home: {
@@ -355,16 +366,6 @@ export const SITE = {
         "لا تعرض مورد أبدًا قيمًا مخزّنة أو مختلقة: دون إنترنت تعرض رسالة قصيرة، وإذا تعطّل المصدر المباشر تطلب منك إعادة المحاولة.",
       ],
     },
-    useCases: {
-      title: "حالات الاستخدام",
-      intro: "ثلاثة أسئلة نموذجية تجيب عنها مورد. كل زر يفتح التحليل المباشر: النتائج تُحسب في تلك اللحظة، وليست مكتوبة مسبقًا.",
-      open: "افتح التحليل المباشر",
-      cases: [
-        { id: "adrar", title: "الطاقة الشمسية الصحراوية في أدرار", place: "أدرار (01) · الصحراء الكبرى", text: "هل يناسب هذا الموقع الصحراوي محطة شمسية كبرى، وماذا يمكن تركيبه بميزانية معينة؟ اطّلع على الدرجة الشمسية والقدرة بالميغاواط والغاز الموفَّر." },
-        { id: "ghardaia", title: "المياه والطاقة الشمسية لواحات غرداية", place: "غرداية (47) · وادي ميزاب", text: "كيف يمكن لواحة صحراوية شحيحة المياه أن تستفيد أقصى استفادة من شمسها؟ اطّلع على درجتي الشمس والمياه والمشروع الذي يصمّمه الذكاء الاصطناعي لوادي ميزاب." },
-        { id: "biskra", title: "الزراعة الكهروضوئية في بسكرة", place: "بسكرة (07) · واحات الزيبان", text: "هل يمكن للألواح والمحاصيل أن تتقاسم الأرض نفسها هنا؟ اطّلع على درجتي الشمس والمياه والخطة الكهروضوئية الزراعية." },
-      ],
-    },
     faq: {
       title: "الأسئلة الشائعة",
       items: [
@@ -375,8 +376,22 @@ export const SITE = {
         ["لماذا 69 ولاية؟", "أنشأ القانون 26-06 المؤرخ في 4 أفريل 2026 إحدى عشرة ولاية جديدة (الرموز من 59 إلى 69). تعتمد مورد هذا التقسيم في كل مكان."],
         ["هل يمكنني مشاركة تحليل؟", "نعم. استخدم زر “نسخ الرابط”: يعيد الرابط فتح التحليل نفسه، بما في ذلك المكانين في وضع المقارنة واللغة المختارة."],
         ["ما اللغات المتاحة؟", "العربية والفرنسية والإنجليزية، مع اتجاه كامل من اليمين إلى اليسار بالعربية، بما في ذلك تقرير PDF."],
-        ["ماذا يحدث دون إنترنت؟", "تعرض مورد رسالة قصيرة “لا يوجد اتصال بالإنترنت” وتعود تلقائيًا عند عودة الاتصال. ولا تعرض أبدًا قيمًا مخزّنة أو مختلقة. وإذا تعطّل خادم مورد وحده، يحسب المتصفح الدرجات بنفسه من بيانات مباشرة."],
       ],
+    },
+    login: {
+      title: "دخول الحكومة",
+      intro: "الوصول إلى خريطة مورد وتحليلاتها مخصص للموظفين الحكوميين المرخص لهم.",
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      submit: "تسجيل الدخول",
+      busy: "جارٍ تسجيل الدخول…",
+      wrong: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      locked: "محاولات فاشلة كثيرة. أعد المحاولة بعد 15 دقيقة.",
+      unavailable: "تعذّر الوصول إلى خادم مورد حاليًا. يرجى إعادة المحاولة.",
+      signedAs: "أنت متصل بحساب {email}.",
+      openMap: "فتح الخريطة",
+      show: "إظهار كلمة المرور",
+      hide: "إخفاء كلمة المرور",
     },
     notFound: {
       title: "الصفحة غير موجودة",

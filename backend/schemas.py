@@ -357,6 +357,17 @@ class ChatResponse(BaseModel):
     source: Literal["llm", "rules"]
 
 
+class LoginRequest(_Strict):
+    email: str = Field(..., min_length=3, max_length=200)
+    password: str = Field(..., min_length=1, max_length=200)
+
+
+class LoginResponse(BaseModel):
+    token: str
+    expiresAt: int
+    email: str
+
+
 class HealthResponse(BaseModel):
     status: Literal["ok"]
     service: str
@@ -364,3 +375,4 @@ class HealthResponse(BaseModel):
     version: str
     llm_providers: list[str] = []
     ai_usage: dict[str, int] = {}
+    auth: bool = False

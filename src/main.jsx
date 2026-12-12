@@ -5,6 +5,7 @@ import "./index.css";
 import { LangProvider } from "./lib/lang";
 import { SiteLayout } from "./components/site/Site";
 import ConnectionGate from "./components/ConnectionGate";
+import RequireAuth from "./components/RequireAuth";
 
 // The map app (Leaflet, data) and the public pages are loaded on demand.
 const App = lazy(() => import("./App.jsx"));
@@ -12,7 +13,7 @@ const page = (name) => lazy(() => import("./pages/Pages.jsx").then((m) => ({ def
 const Landing = page("Landing");
 const About = page("About");
 const DataSources = page("DataSources");
-const UseCases = page("UseCases");
+const SignIn = page("SignIn");
 const Faq = page("Faq");
 const NotFound = page("NotFound");
 
@@ -31,12 +32,19 @@ createRoot(document.getElementById("root")).render(
       <BrowserRouter>
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/app" element={<App />} />
+            <Route
+              path="/app"
+              element={
+                <RequireAuth>
+                  <App />
+                </RequireAuth>
+              }
+            />
             <Route element={<SiteLayout />}>
               <Route index element={<Landing />} />
               <Route path="about" element={<About />} />
               <Route path="data" element={<DataSources />} />
-              <Route path="use-cases" element={<UseCases />} />
+              <Route path="login" element={<SignIn />} />
               <Route path="faq" element={<Faq />} />
               <Route path="*" element={<NotFound />} />
             </Route>

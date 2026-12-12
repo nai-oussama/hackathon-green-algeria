@@ -1,5 +1,7 @@
-import { Link } from "react-router";
-import { ArrowRight, Calculator, Droplets, MapPin, MousePointerClick, Satellite, Sun } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { ArrowRight, Calculator, Eye, EyeOff, Loader2, LockKeyhole, MapPin, MousePointerClick, Satellite } from "lucide-react";
+import { getSession, signIn, signOut } from "../lib/auth";
 import { DEMO_SITES, appLink } from "../content/site";
 import { Card, Container, H2, PageHero, Table, mapHref, usePage, useSite } from "../components/site/Site";
 import Logo from "../components/Logo";
@@ -162,43 +164,120 @@ export function DataSources() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Use cases                                                           */
+/* Government sign-in                                                  */
 /* ------------------------------------------------------------------ */
 
-export function UseCases() {
+export function SignIn() {
   const { lang, s } = useSite();
-  usePage("useCases", "/use-cases");
-  const u = s.useCases;
-  const icons = { adrar: Sun, ghardaia: Droplets, biskra: Sun };
+  usePage("login", "/login");
+  const l = s.login;
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [session, setSession] = useState(getSession);
+  // Only come back to a page of the map app (never to an outside address).
+  const nextParam = params.get("next") || "";
+  const next = nextParam.startsWith("/app") ? nextParam : mapHref(lang);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await signIn(email, password);
+      navigate(next, { replace: true });
+    } catch (err) {
+      setError(err?.reason ?? "unavailable");
+      setPassword("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const field = "mt-1.5 h-11 w-full rounded-xl border border-track bg-surface px-3 text-[14px] text-ink focus:border-secondary";
+
   return (
-    <>
-      <PageHero title={u.title} intro={u.intro} />
-      <Container className="pb-14">
-        <ul className="grid gap-4 md:grid-cols-3">
-          {u.cases.map((c) => {
-            const site = DEMO_SITES.find((x) => x.id === c.id);
-            const Icon = icons[c.id];
-            return (
-              <li key={c.id}>
-                <Card className="flex h-full flex-col">
-                  <Icon className="h-6 w-6 text-secondary" aria-hidden />
-                  <h2 className="mt-3 text-[17px] font-bold text-primary">{c.title}</h2>
-                  <p className="text-[13px] font-semibold text-ink-muted">{c.place}</p>
-                  <p className="mt-3 flex-1 text-[14px] leading-relaxed text-ink">{c.text}</p>
-                  <Link
-                    to={appLink(site.lat, site.lon, lang)}
-                    className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-secondary px-4 py-2.5 text-[14px] font-bold text-on-dark hover:bg-primary"
-                  >
-                    {u.open}
-                    <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
-                  </Link>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      </Container>
-    </>
+    <Container className="grid min-h-[70vh] place-items-center py-14">
+      <div className="w-full max-w-md rounded-xl border border-track bg-surface p-6 sm:p-8">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-on-dark">
+            <LockKeyhole className="h-5 w-5" aria-hidden />
+          </span>
+          <h1 className="text-2xl font-extrabold text-primary">{l.title}</h1>
+        </div>
+        <p className="mt-3 text-[14px] leading-relaxed text-ink-muted">{l.intro}</p>
+
+        {session ? (
+          <div className="mt-6 space-y-3">
+            <p className="rounded-xl border border-line bg-sand px-3 py-2.5 text-[14px] text-ink">{l.signedAs.replace("{email}", session.email)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Link to={next} className="inline-flex items-center gap-2 rounded-xl bg-sun px-4 py-2.5 text-[14px] font-bold text-on-sun hover:opacity-90">
+                {l.openMap}
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setSession(null);
+                }}
+                className="rounded-xl border border-secondary px-4 py-2.5 text-[14px] font-bold text-secondary hover:bg-mist"
+              >
+                {s.nav.signOut}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
+            <label className="block text-[13px] font-semibold text-ink">
+              {l.email}
+              <input type="email" autoComplete="username" required dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+            </label>
+            <label className="block text-[13px] font-semibold text-ink">
+              {l.password}
+              <span className="relative block">
+                <input
+                  type={show ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`${field} pe-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow((v) => !v)}
+                  aria-label={show ? l.hide : l.show}
+                  title={show ? l.hide : l.show}
+                  className="absolute end-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-ink-muted hover:bg-mist"
+                >
+                  {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </span>
+            </label>
+            {error && (
+              <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-[13px] font-semibold text-danger">
+                {l[error] ?? l.unavailable}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={busy || !email.trim() || !password}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-secondary text-[15px] font-bold text-on-dark hover:bg-primary disabled:opacity-50"
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {busy ? l.busy : l.submit}
+            </button>
+          </form>
+        )}
+      </div>
+    </Container>
   );
 }
 

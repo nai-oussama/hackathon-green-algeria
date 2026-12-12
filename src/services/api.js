@@ -26,6 +26,13 @@ export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8000"
 export const BACKEND_URL = `${API_BASE}/api/analyze`;
 export const CHAT_URL = `${API_BASE}/api/chat`;
 
+/* Sign-in session (imported lazily below to avoid a circular import with lib/auth.js). */
+let authModule = null;
+async function auth() {
+  authModule ??= await import("../lib/auth.js");
+  return authModule;
+}
+
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
 const NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse";
 const OPEN_METEO_TIMEOUT_MS = 6000;
@@ -405,11 +412,12 @@ export function localizeResult(result, lang, budgetDzd = DEFAULT_BUDGET_DZD) {
 /* ------------------------------------------------------------------ */
 
 async function analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang }) {
+  const { authHeaders } = await auth();
   const data = await fetchJson(
     BACKEND_URL,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
       body: JSON.stringify({ lat, lon, budgetDzd, targetYear, lang }),
     },
     BACKEND_TIMEOUT_MS
@@ -440,6 +448,12 @@ export async function analyzeLocation(
     try {
       return await analyzeViaBackend(lat, lon, { budgetDzd, targetYear, lang });
     } catch (err) {
+      // A refused session is not a server outage: never bypass sign-in with the in-browser engine.
+      if (err.status === 401) {
+        const { sessionRefused, AuthError } = await auth();
+        sessionRefused();
+        throw new AuthError();
+      }
       console.warn("[MAWRED] Backend unavailable, using the in-browser engine:", err.kind ?? err.message);
     }
   }
@@ -475,12 +489,13 @@ export async function analyzeLocation(
  */
 export async function askAssistant({ messages, context, lang }) {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new OfflineError();
+  const { authHeaders, sessionRefused } = await auth();
   try {
     const data = await fetchJson(
       CHAT_URL,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/json", ...authHeaders() },
         body: JSON.stringify({ lang, messages, context }),
       },
       CHAT_TIMEOUT_MS
@@ -489,6 +504,7 @@ export async function askAssistant({ messages, context, lang }) {
     return data;
   } catch (err) {
     if (err.kind === "network" && typeof navigator !== "undefined" && navigator.onLine === false) throw new OfflineError();
+    if (err.status === 401) sessionRefused();
     // reason: "missing" = this server has no assistant (an older server version), "busy" = too many requests.
     const reason = err.status === 404 || err.status === 405 ? "missing" : err.status === 429 ? "busy" : "failed";
     throw Object.assign(new DataUnavailableError(), { reason });

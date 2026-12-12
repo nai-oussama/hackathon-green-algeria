@@ -129,3 +129,10 @@ def groq_reply(text: str, tokens: int = 1200):
 def gemini_reply(text: str, tokens: int = 1100):
     return lambda request: httpx.Response(
         200, json={"candidates": [{"content": {"parts": [{"text": text}]}}], "usageMetadata": {"totalTokenCount": tokens}})
+
+
+@pytest.fixture(autouse=True)
+def _no_real_signin_account(monkeypatch):
+    """Tests never use the real account from backend/.env: sign-in is off unless a test turns it on."""
+    for name in ("AUTH_EMAIL", "AUTH_PASSWORD_HASH", "AUTH_SECRET", "AUTH_TOKEN_HOURS"):
+        monkeypatch.delenv(name, raising=False)

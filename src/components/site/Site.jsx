@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { Map as MapIcon, Menu, X } from "lucide-react";
+import { LogIn, LogOut, Map as MapIcon, Menu, X } from "lucide-react";
+import { getSession, signOut } from "../../lib/auth";
 import Logo from "../Logo";
 import { SITE } from "../../content/site";
 import { useLang } from "../../lib/lang";
@@ -12,7 +13,6 @@ export const NAV = [
   ["/", "home"],
   ["/about", "about"],
   ["/data", "data"],
-  ["/use-cases", "useCases"],
   ["/faq", "faq"],
 ];
 
@@ -51,6 +51,36 @@ function LangSwitch({ lang, setLang, label, dark = true }) {
   );
 }
 
+/** "Sign in" for visitors, "Sign out" for a signed-in official. */
+function SessionButton({ s }) {
+  const [session, setSession] = useState(getSession);
+  const { pathname } = useLocation();
+  useEffect(() => setSession(getSession()), [pathname]);
+  const cls = "hidden items-center gap-1.5 rounded-xl border border-secondary px-3 py-2 text-[13px] font-semibold text-on-dark hover:bg-secondary/60 sm:flex";
+  if (session) {
+    return (
+      <button
+        type="button"
+        className={cls}
+        title={session.email}
+        onClick={() => {
+          signOut();
+          setSession(null);
+        }}
+      >
+        <LogOut className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+        {s.nav.signOut}
+      </button>
+    );
+  }
+  return (
+    <Link to="/login" className={cls}>
+      <LogIn className="h-4 w-4 rtl:-scale-x-100" aria-hidden />
+      {s.nav.signIn}
+    </Link>
+  );
+}
+
 function SiteHeader() {
   const { lang, setLang, t, dir, s } = useSite();
   const [open, setOpen] = useState(false);
@@ -86,6 +116,7 @@ function SiteHeader() {
           <div className="hidden sm:block">
             <LangSwitch lang={lang} setLang={setLang} label={t.language} />
           </div>
+          <SessionButton s={s} />
           <Link
             to={mapHref(lang)}
             className="hidden items-center gap-2 rounded-xl bg-secondary px-3.5 py-2 text-[13px] font-bold text-on-dark hover:bg-secondary/80 md:flex"

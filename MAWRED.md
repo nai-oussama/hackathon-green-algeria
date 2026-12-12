@@ -124,7 +124,7 @@ Usage is visible in `GET /health` → `ai_usage`. When a limit is reached, the r
 ---
 
 ## 5. Features
-- **Website:** landing page, About, Data & sources, Use cases, FAQ and 404
+- **Website:** landing page, About, Data & sources, FAQ, government sign-in and 404
   (no contact page), all in **EN / FR / AR** with full right-to-left layout and a 375 px phone layout.
 - **Map:** Algeria only, 69 wilayas with codes and names, hover details, three layers with a legend (clean
   energy, water, ministry plug-in), smooth zoom.
@@ -141,6 +141,9 @@ Usage is visible in `GET /health` → `ai_usage`. When a limit is reached, the r
 - **Accessibility:** ARIA on score bars and the radar chart, keyboard-friendly search, contrast following `COLORS.md`.
 
 ## 6. Security
+- **Government sign-in:** the map app and the analysis, compare and chat services require signing in (one
+  account in `backend/.env`: email + salted PBKDF2 password hash + token secret; signed sessions of 12 hours;
+  5 failed attempts lock the IP for 15 minutes). `scripts/set_password.py` creates or changes the account.
 - **API keys** only in `backend/.env` (git-ignored), never in the browser or the logs. `.env.example` has empty
   placeholders.
 - **CORS** is limited to the frontend's address (`CORS_ORIGINS` adds more).
@@ -149,7 +152,7 @@ Usage is visible in `GET /health` → `ai_usage`. When a limit is reached, the r
 ## 7. Architecture
 ```
 Browser (React 18 + Vite + Tailwind 4 + Leaflet + react-router)
-  ├─ public pages (/ /about /data /use-cases /faq, 404)
+  ├─ public pages (/ /about /data /faq /login, 404)
   ├─ map app (/app): search, analysis, compare, PDF, shareable URL
   ├─ in-browser engine (live Open-Meteo) if the backend is unreachable
   └─ ConnectionGate: minimal offline screen

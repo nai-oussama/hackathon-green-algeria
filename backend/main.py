@@ -18,7 +18,7 @@ from collections import defaultdict, deque  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from typing import Any  # noqa: E402
 
-from fastapi import FastAPI, Query, Request  # noqa: E402
+from fastapi import Depends, FastAPI, HTTPException, Query, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
@@ -33,6 +33,8 @@ from schemas import (  # noqa: E402
     CompareResponse,
     ChatRequest,
     ChatResponse,
+    LoginRequest,
+    LoginResponse,
     HealthResponse,
     Lang,
     PresetsResponse,
@@ -40,6 +42,7 @@ from schemas import (  # noqa: E402
 from services import i18n  # noqa: E402
 from services.satellite import satellite_service  # noqa: E402
 from services import ai_planner  # noqa: E402
+from services import auth  # noqa: E402
 from services.satellite import LiveDataUnavailable  # noqa: E402
 from services.scoring import ENGINE_VERSION, analyze, find_similar_areas  # noqa: E402
 
@@ -75,13 +78,13 @@ app.add_middleware(
     allow_origins=[*DEFAULT_ORIGINS, *_extra_origins],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Accept"],
+    allow_headers=["Content-Type", "Accept", "Authorization"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # Rate limiting: sliding one-minute window per client IP on the expensive endpoints.
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
-RATE_LIMITED_PATHS = {"/api/analyze", "/api/compare", "/api/chat"}
+RATE_LIMITED_PATHS = {"/api/analyze", "/api/compare", "/api/chat", "/api/auth/login"}
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
@@ -147,10 +150,55 @@ async def health() -> dict[str, Any]:
         "version": ENGINE_VERSION,
         "llm_providers": ai_planner.providers(),
         "ai_usage": ai_planner.budget.snapshot(),
+        "auth": auth.enabled(),
     }
 
 
-@app.post("/api/analyze", response_model=AnalyzeResponse)
+# ---------------------------------------------------------------- government sign-in
+LOGIN_MAX_FAILURES, LOGIN_WINDOW_S = 5, 15 * 60
+_login_failures: dict[str, deque[float]] = defaultdict(deque)
+
+
+def require_session(request: Request) -> dict | None:
+    """Protects the analysis services once a sign-in account is configured in backend/.env."""
+    if not auth.enabled():
+        return None
+    header = request.headers.get("authorization", "")
+    claims = auth.verify_token(header[7:] if header.lower().startswith("bearer ") else None)
+    if claims is None:
+        raise HTTPException(status_code=401, detail="Sign-in required.")
+    return claims
+
+
+@app.post("/api/auth/login", response_model=LoginResponse)
+async def login_endpoint(req: LoginRequest, request: Request) -> dict[str, Any]:
+    if not auth.enabled():
+        raise HTTPException(status_code=503, detail="Sign-in is not configured on this server.")
+    ip = request.client.host if request.client else "unknown"
+    fails, now = _login_failures[ip], time.monotonic()
+    while fails and now - fails[0] > LOGIN_WINDOW_S:
+        fails.popleft()
+    if len(fails) >= LOGIN_MAX_FAILURES:
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again in 15 minutes.")
+    if not auth.check_credentials(req.email, req.password):
+        fails.append(now)
+        log.warning("Failed sign-in attempt from %s", ip)  # never the email or the password
+        raise HTTPException(status_code=401, detail="Wrong email or password.")
+    fails.clear()
+    token, expires = auth.make_token(req.email)
+    return {"token": token, "expiresAt": expires, "email": req.email.strip().lower()}
+
+
+@app.get("/api/auth/me", response_model=LoginResponse)
+async def me_endpoint(request: Request) -> dict[str, Any]:
+    claims = require_session(request)
+    if claims is None:
+        raise HTTPException(status_code=404, detail="Sign-in is not configured on this server.")
+    header = request.headers.get("authorization", "")
+    return {"token": header[7:], "expiresAt": claims["exp"], "email": claims["sub"]}
+
+
+@app.post("/api/analyze", response_model=AnalyzeResponse, dependencies=[Depends(require_session)])
 async def analyze_endpoint(req: AnalyzeRequest) -> dict[str, Any]:
     return await analyze(req.lat, req.lon, req.budgetDzd, req.targetYear, req.lang)
 
@@ -161,7 +209,7 @@ def _winner(a: float, b: float, margin: float = 2.0) -> str:
     return "A" if a > b else "B"
 
 
-@app.post("/api/compare", response_model=CompareResponse)
+@app.post("/api/compare", response_model=CompareResponse, dependencies=[Depends(require_session)])
 async def compare_endpoint(req: CompareRequest) -> dict[str, Any]:
     a, b = await asyncio.gather(
         analyze(req.pinA.lat, req.pinA.lon, req.budgetDzd, req.targetYear, req.lang),
@@ -198,7 +246,7 @@ async def compare_endpoint(req: CompareRequest) -> dict[str, Any]:
     }
 
 
-@app.post("/api/chat", response_model=ChatResponse)
+@app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(require_session)])
 async def chat_endpoint(req: ChatRequest) -> dict[str, Any]:
     """Assistant about the suggested project; can circle on the map other places where it fits."""
     ctx = req.context.model_dump()

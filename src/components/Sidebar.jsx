@@ -1,5 +1,6 @@
-import { Link } from "react-router";
-import { Languages, MapPin } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { Languages, LogOut, MapPin } from "lucide-react";
+import { getSession, signOut } from "../lib/auth";
 import Logo from "./Logo";
 import { PRESETS } from "../services/api";
 import { WILAYAS } from "../data/wilayas";
@@ -95,6 +96,32 @@ export default function Sidebar({ t, lang, onLangChange, onPreset, activePresetI
         </p>
         <LangSwitcher lang={lang} onChange={onLangChange} label={t.language} />
       </div>
+      <SignOutButton t={t} />
     </nav>
+  );
+}
+
+/** Signed-in official: email and sign-out (hidden when the server does not use sign-in). */
+function SignOutButton({ t }) {
+  const navigate = useNavigate();
+  const session = getSession();
+  if (!session) return null;
+  return (
+    <div className="mt-2 flex items-center gap-2 rounded-xl border border-secondary px-3 py-2">
+      <span className="min-w-0 flex-1 truncate text-[11.5px] text-on-dark/80" dir="ltr" title={session.email}>
+        {session.email}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          signOut();
+          navigate("/login", { replace: true });
+        }}
+        className="flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-semibold text-on-dark hover:bg-secondary"
+      >
+        <LogOut className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
+        {t.signOut}
+      </button>
+    </div>
   );
 }
