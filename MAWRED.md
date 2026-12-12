@@ -144,6 +144,8 @@ Usage is visible in `GET /health` → `ai_usage`. When a limit is reached, the r
 - **Government sign-in:** the map app and the analysis, compare and chat services require signing in (one
   account in `backend/.env`: email + salted PBKDF2 password hash + token secret; signed sessions of 12 hours;
   5 failed attempts lock the IP for 15 minutes). `scripts/set_password.py` creates or changes the account.
+  A public **demo account** to try the platform is in [`DEMO_ACCOUNT.md`](DEMO_ACCOUNT.md) (switch it off with
+  `AUTH_DEMO=0`).
 - **API keys** only in `backend/.env` (git-ignored), never in the browser or the logs. `.env.example` has empty
   placeholders.
 - **CORS** is limited to the frontend's address (`CORS_ORIGINS` adds more).

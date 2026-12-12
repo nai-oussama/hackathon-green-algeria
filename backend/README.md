@@ -50,4 +50,8 @@ pytest            # all HTTP is mocked: no network, no keys needed
 When `AUTH_EMAIL`, `AUTH_PASSWORD_HASH` and `AUTH_SECRET` are set in `backend/.env`, `/api/analyze`, `/api/compare`
 and `/api/chat` require `Authorization: Bearer <token>` (from `/api/auth/login`, valid 12 hours). The password is
 stored only as a salted PBKDF2 hash. Create or change the account with `python scripts/set_password.py <email>`,
-then restart the backend. Without these settings the API stays open (local development, tests).
+then restart the backend.
+
+A public **demo account** (`backend/demo_account.json`, hash only) works out of the box; its email and password are
+in [`DEMO_ACCOUNT.md`](../DEMO_ACCOUNT.md). Switch it off on a server with `AUTH_DEMO=0`. Without any account the API
+stays open. If `AUTH_SECRET` is not set, a random one is made at start-up (sessions end when the server restarts).

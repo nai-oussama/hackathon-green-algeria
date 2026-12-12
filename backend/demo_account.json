@@ -1,0 +1,5 @@
+{
+  "_comment": "Public demo account so anyone can try MAWRED. The password is in DEMO_ACCOUNT.md. Only its hash is here. Switch it off on a server with AUTH_DEMO=0 in backend/.env.",
+  "email": "demo@mawred.local",
+  "passwordHash": "pbkdf2_sha256$310000$743d6a910ecf233729fe6d4ec8ab5bcb$8ff3d22a4fceb0530b286b7214522a30b6c375fc570e9a498dbc5c7886f3f1b3"
+}

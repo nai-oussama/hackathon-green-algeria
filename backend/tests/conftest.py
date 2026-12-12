@@ -136,3 +136,4 @@ def _no_real_signin_account(monkeypatch):
     """Tests never use the real account from backend/.env: sign-in is off unless a test turns it on."""
     for name in ("AUTH_EMAIL", "AUTH_PASSWORD_HASH", "AUTH_SECRET", "AUTH_TOKEN_HOURS"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("AUTH_DEMO", "0")  # the public demo account is tested on its own (test_auth.py)

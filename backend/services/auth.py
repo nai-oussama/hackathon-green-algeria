@@ -1,11 +1,16 @@
-"""Government sign-in: one account defined in backend/.env, signed session tokens.
+"""Government sign-in: accounts, password check and signed session tokens.
 
-Settings (backend/.env, never committed):
-  AUTH_EMAIL          the account's email
-  AUTH_PASSWORD_HASH  pbkdf2_sha256$<iterations>$<salt hex>$<hash hex>  (make it with scripts/set_password.py)
-  AUTH_SECRET         random secret used to sign session tokens
+Accounts:
+  * the private account in backend/.env (never committed):
+      AUTH_EMAIL          the account's email
+      AUTH_PASSWORD_HASH  pbkdf2_sha256$<iterations>$<salt hex>$<hash hex>  (make it with scripts/set_password.py)
+  * the public demo account in backend/demo_account.json (email + password hash only; the password is in
+    DEMO_ACCOUNT.md so anyone can try the platform). Set AUTH_DEMO=0 to switch it off on a server.
+Other settings:
+  AUTH_SECRET         secret that signs session tokens (if missing, a random one is made at start-up:
+                      sessions then end when the server restarts)
   AUTH_TOKEN_HOURS    session length (default 12)
-When AUTH_EMAIL is not set, sign-in is disabled and the API stays open (local development and tests).
+With no account at all, sign-in is disabled and the API stays open.
 The password itself is never stored, logged or returned.
 """
 
@@ -18,13 +23,34 @@ import json
 import os
 import secrets
 import time
+from pathlib import Path
 
 ALGO = "pbkdf2_sha256"
 ITERATIONS = 310_000
+DEMO_FILE = Path(__file__).resolve().parents[1] / "demo_account.json"
+_RUNTIME_SECRET = secrets.token_hex(32)
+
+
+def accounts() -> dict[str, str]:
+    """email (lower case) -> password hash, for every account allowed on this server."""
+    found: dict[str, str] = {}
+    if os.getenv("AUTH_EMAIL") and os.getenv("AUTH_PASSWORD_HASH"):
+        found[os.environ["AUTH_EMAIL"].strip().lower()] = os.environ["AUTH_PASSWORD_HASH"].strip()
+    if os.getenv("AUTH_DEMO", "1") != "0" and DEMO_FILE.exists():
+        try:
+            demo = json.loads(DEMO_FILE.read_text(encoding="utf-8"))
+            found.setdefault(str(demo["email"]).strip().lower(), str(demo["passwordHash"]).strip())
+        except (ValueError, KeyError, TypeError):
+            pass  # a broken demo file only disables the demo account
+    return found
 
 
 def enabled() -> bool:
-    return bool(os.getenv("AUTH_EMAIL") and os.getenv("AUTH_PASSWORD_HASH") and os.getenv("AUTH_SECRET"))
+    return bool(accounts())
+
+
+def _secret() -> str:
+    return os.getenv("AUTH_SECRET") or _RUNTIME_SECRET
 
 
 def hash_password(password: str, *, iterations: int = ITERATIONS) -> str:
@@ -45,11 +71,13 @@ def _check_hash(password: str, stored: str) -> bool:
 
 
 def check_credentials(email: str, password: str) -> bool:
-    if not enabled():
+    known = accounts()
+    if not known:
         return False
-    email_ok = hmac.compare_digest(email.strip().lower().encode(), os.environ["AUTH_EMAIL"].strip().lower().encode())
-    password_ok = _check_hash(password, os.environ["AUTH_PASSWORD_HASH"])  # always computed: same timing either way
-    return email_ok and password_ok
+    stored = known.get(email.strip().lower())
+    # Unknown email: still compute a hash, so the answer takes the same time either way.
+    password_ok = _check_hash(password, stored or next(iter(known.values())))
+    return stored is not None and password_ok
 
 
 def _b64(data: bytes) -> str:
@@ -61,7 +89,7 @@ def _unb64(text: str) -> bytes:
 
 
 def _sign(payload: str) -> str:
-    return _b64(hmac.new(os.environ["AUTH_SECRET"].encode(), payload.encode(), hashlib.sha256).digest())
+    return _b64(hmac.new(_secret().encode(), payload.encode(), hashlib.sha256).digest())
 
 
 def make_token(email: str) -> tuple[str, int]:
@@ -84,6 +112,6 @@ def verify_token(token: str | None) -> dict | None:
         return None
     if not isinstance(claims, dict) or claims.get("exp", 0) < time.time():
         return None
-    if claims.get("sub") != os.environ["AUTH_EMAIL"].strip().lower():
-        return None  # the account was changed: older sessions end
+    if claims.get("sub") not in accounts():
+        return None  # the account was removed or changed: older sessions end
     return claims
