@@ -11,7 +11,7 @@
   --color-sun: #D9A23B;
   --color-water: #2E7DA1;
   --color-earth: #B8643C;
-  --color-bg: #F5F1E6;
+  --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
   --color-track: #E6E0CF;
   /* Logo leaf greens (measured from public/brand/logo-source.png) */
@@ -27,7 +27,7 @@
 :root {
   --text-primary: #2B2B26;
   --text-secondary: #6B6A5E;
-  --text-on-dark: #F5F1E6;
+  --text-on-dark: #FFFFFF;
   --text-on-sun: #0b4939;
   --text-sun: #7A5A14;
   --text-water: #24617E;

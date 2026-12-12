@@ -25,7 +25,7 @@ So the palette is **not all green**:
 | `--color-sun` | `#D9A23B` | الشمس والطاقة | Accent / energy | Solar layer, solar option icons and bars, key highlight badges, logo accent, focus ring. **Background or fill only — never as text on light backgrounds.** |
 | `--color-water` | `#2E7DA1` | الماء | Resource: water | Rainfall / aridity layer, water option, water-saved metrics. Fills, icons, chart series |
 | `--color-earth` | `#B8643C` | التربة والأرض | Resource: soil and land | Soil layer, land-cover / desertification layer, "low score" bars |
-| `--color-bg` | `#F5F1E6` | خلفية رملية | App background | Page background, main surfaces |
+| `--color-bg` | `#FFFFFF` | خلفية بيضاء | App background | Page background, main surfaces |
 | `--color-surface` | `#FFFFFF` | سطح | Cards | Cards, panels, modals, inputs (on top of the sand background) |
 | `--color-track` | `#E6E0CF` | مسار | Neutral fill | Progress-bar tracks, dividers, disabled backgrounds, skeleton loaders |
 | `--color-leaf` | `#627B3B` | ورقة | Logo leaf | The leaf of the MAWRED logo (logo only) |
@@ -37,7 +37,7 @@ So the palette is **not all green**:
 |---|---|---|
 | `--text-primary` | `#2B2B26` | Body text on sand or white backgrounds |
 | `--text-secondary` | `#6B6A5E` | Labels, captions, metadata, units, data-source notes |
-| `--text-on-dark` | `#F5F1E6` | Any text on `--color-primary` or `--color-secondary` |
+| `--text-on-dark` | `#FFFFFF` | Any text on `--color-primary` or `--color-secondary` |
 | `--text-on-sun` | `#0b4939` | Any text on `--color-sun` (never use white on gold) |
 
 ### Darker text variants (use when the resource color must be TEXT)
@@ -151,7 +151,7 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
   --color-sun:       #D9A23B;
   --color-water:     #2E7DA1;
   --color-earth:     #B8643C;
-  --color-bg:        #F5F1E6;
+  --color-bg:        #FFFFFF;
   --color-surface:   #FFFFFF;
   --color-track:     #E6E0CF;
   --color-leaf:      #627B3B;
@@ -160,7 +160,7 @@ Keep the same color for the same metric everywhere: map, cards, charts, and the 
   /* Text */
   --text-primary:    #2B2B26;
   --text-secondary:  #6B6A5E;
-  --text-on-dark:    #F5F1E6;
+  --text-on-dark:    #FFFFFF;
   --text-on-sun:     #0b4939;
   --text-sun:        #7A5A14;
   --text-water:      #24617E;
@@ -189,7 +189,7 @@ module.exports = {
         sun:       { DEFAULT: '#D9A23B', text: '#7A5A14' },
         water:     { DEFAULT: '#2E7DA1', text: '#24617E' },
         earth:     { DEFAULT: '#B8643C', text: '#8F4A2A' },
-        sand:      '#F5F1E6',
+        sand:      '#FFFFFF',
         track:     '#E6E0CF',
         ink:       { DEFAULT: '#2B2B26', muted: '#6B6A5E' },
         danger:    '#A63D2F',
